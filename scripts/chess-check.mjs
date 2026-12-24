@@ -68,10 +68,38 @@ for (const run of [
     const hintBtn = page.getByRole('button', { name: 'Hint', exact: true });
     if (!(await hintBtn.isVisible())) { await page.waitForTimeout(100); continue; }
     if (moves === 4) await shot('1-play');
+    // Generals stay in the hand: they must not be buttons (unless nothing else is left to throw).
+    const tappable = await page.locator('.chess .hand-row button.tile').evaluateAll((ts) => ts.map((t) => t.getAttribute('aria-label')));
+    const isGeneral = (n) => /general$|^(East|South|West|North)$/.test(n);
+    if (tappable.some(isGeneral) && !tappable.every(isGeneral)) fail('a general can be tapped');
     if (moves === 5) {
       await page.getByRole('button', { name: 'Group into sets' }).click();
       await shot('2-grouped');
       await fits('grouped hand');
+      // Drag the last tile into the first group, then on to a new group of its own.
+      const groups = () => page.locator('.hand-row > .hand-set').evaluateAll((gs) => gs.map((g) => [...g.querySelectorAll('.tile')].map((t) => t.getAttribute('aria-label'))));
+      const drag = async (from, to, name) => {
+        const [f, t] = [await from.boundingBox(), await to()];
+        await page.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(f.x + f.width / 2 + 12, f.y + f.height / 2, { steps: 3 });
+        const end = await to() ?? t;
+        await page.mouse.move(end.x + 3, end.y + end.height / 2, { steps: 8 });
+        if (name) await shot(name);
+        await page.mouse.up();
+      };
+      const before = await groups();
+      const tiles = before.flat().length;
+      const last = before.at(-1).at(-1);
+      await page.locator('.hand-row').scrollIntoViewIfNeeded();
+      await drag(page.locator('.hand-row [data-at]').last(), () => page.locator('.hand-row [data-at="0-0"]').boundingBox(), '2b-dragging');
+      const moved = await groups();
+      if (moved[0][0] !== last || moved.flat().length !== tiles) fail(`dragging into a group went wrong: ${JSON.stringify(moved.slice(0, 2))}`);
+      await drag(page.locator('.hand-row [data-at="0-0"]'), async () => (await page.locator('.new-group').count()) ? page.locator('.new-group').boundingBox() : null);
+      const split = await groups();
+      if (split.at(-1).join() !== last || split.flat().length !== tiles) fail(`dragging to a new group went wrong: ${JSON.stringify(split.slice(-2))}`);
+      if (await page.locator('.hand-row .tile.selected').count()) fail('a drag also picked the tile');
+      await fits('rearranged hand');
       await page.getByRole('button', { name: 'Sort by piece' }).click();
     }
     if (!(await clickOrMovedOn(page, hintBtn, KEY, at))) continue;

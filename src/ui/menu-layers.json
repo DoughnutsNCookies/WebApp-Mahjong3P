@@ -1,0 +1,734 @@
+{
+ "shapes": {
+  "wide": {
+   "aspect": 1.6,
+   "horizon": 0.5
+  },
+  "tall": {
+   "aspect": 0.5,
+   "horizon": 0.62
+  }
+ },
+ "scenes": {
+  "wide-night-dots": [
+   {
+    "name": "lights1",
+    "file": "wide-night-lights1-c3318c10.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "wide-night-lights2-a52eab5c.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "wide-night-felt-586c9b3e.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.47867,
+     1.0,
+     0.52133
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "wide-night-wall-68834c5b.webp",
+    "foot": 0.66277,
+    "box": [
+     0.0,
+     0.494,
+     1.0,
+     0.19733
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "wide-night-dots-thrown-d09b1380.webp",
+    "foot": 0.69522,
+    "box": [
+     0.0,
+     0.57933,
+     1.0,
+     0.156
+    ]
+   },
+   {
+    "name": "back",
+    "file": "wide-night-dots-back-ce45ddfc.webp",
+    "foot": 0.797,
+    "box": [
+     0.05792,
+     0.434,
+     0.94208,
+     0.39133
+    ]
+   },
+   {
+    "name": "main",
+    "file": "wide-night-dots-main-5098b44b.webp",
+    "foot": 0.9043,
+    "box": [
+     0.07958,
+     0.59067,
+     0.83292,
+     0.39067
+    ]
+   },
+   {
+    "name": "front",
+    "file": "wide-night-front-555dea3b.webp",
+    "foot": 0.99344,
+    "box": [
+     0.0,
+     0.78267,
+     1.0,
+     0.21733
+    ]
+   }
+  ],
+  "wide-night-chess": [
+   {
+    "name": "lights1",
+    "file": "wide-night-lights1-c3318c10.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "wide-night-lights2-a52eab5c.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "wide-night-felt-586c9b3e.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.47867,
+     1.0,
+     0.52133
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "wide-night-wall-68834c5b.webp",
+    "foot": 0.66277,
+    "box": [
+     0.0,
+     0.494,
+     1.0,
+     0.19733
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "wide-night-chess-thrown-ecd68738.webp",
+    "foot": 0.69522,
+    "box": [
+     0.0,
+     0.57933,
+     1.0,
+     0.156
+    ]
+   },
+   {
+    "name": "back",
+    "file": "wide-night-chess-back-a1b746a4.webp",
+    "foot": 0.797,
+    "box": [
+     0.05792,
+     0.434,
+     0.94208,
+     0.39133
+    ]
+   },
+   {
+    "name": "main",
+    "file": "wide-night-chess-main-8eb2bd42.webp",
+    "foot": 0.9043,
+    "box": [
+     0.07958,
+     0.59067,
+     0.83292,
+     0.39067
+    ]
+   },
+   {
+    "name": "front",
+    "file": "wide-night-front-555dea3b.webp",
+    "foot": 0.99344,
+    "box": [
+     0.0,
+     0.78267,
+     1.0,
+     0.21733
+    ]
+   }
+  ],
+  "wide-day-dots": [
+   {
+    "name": "lights1",
+    "file": "wide-day-lights1-b4278fb3.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "wide-day-lights2-18b58811.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "wide-day-felt-040b4cfb.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.47933,
+     1.0,
+     0.52067
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "wide-day-wall-019034df.webp",
+    "foot": 0.66277,
+    "box": [
+     0.0,
+     0.49467,
+     1.0,
+     0.196
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "wide-day-dots-thrown-958fb73f.webp",
+    "foot": 0.69522,
+    "box": [
+     0.0,
+     0.58067,
+     1.0,
+     0.15467
+    ]
+   },
+   {
+    "name": "back",
+    "file": "wide-day-dots-back-ba733608.webp",
+    "foot": 0.797,
+    "box": [
+     0.05792,
+     0.43467,
+     0.94208,
+     0.39067
+    ]
+   },
+   {
+    "name": "main",
+    "file": "wide-day-dots-main-802049fa.webp",
+    "foot": 0.9043,
+    "box": [
+     0.07958,
+     0.59067,
+     0.83292,
+     0.39067
+    ]
+   },
+   {
+    "name": "front",
+    "file": "wide-day-front-c41eb56f.webp",
+    "foot": 0.99344,
+    "box": [
+     0.0,
+     0.78267,
+     1.0,
+     0.21733
+    ]
+   }
+  ],
+  "wide-day-chess": [
+   {
+    "name": "lights1",
+    "file": "wide-day-lights1-b4278fb3.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "wide-day-lights2-18b58811.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.62
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "wide-day-felt-040b4cfb.webp",
+    "foot": 0.5,
+    "box": [
+     0.0,
+     0.47933,
+     1.0,
+     0.52067
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "wide-day-wall-019034df.webp",
+    "foot": 0.66277,
+    "box": [
+     0.0,
+     0.49467,
+     1.0,
+     0.196
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "wide-day-chess-thrown-8cc14995.webp",
+    "foot": 0.69522,
+    "box": [
+     0.0,
+     0.58067,
+     1.0,
+     0.15467
+    ]
+   },
+   {
+    "name": "back",
+    "file": "wide-day-chess-back-7a65790b.webp",
+    "foot": 0.797,
+    "box": [
+     0.05792,
+     0.43467,
+     0.94208,
+     0.39067
+    ]
+   },
+   {
+    "name": "main",
+    "file": "wide-day-chess-main-c132bd08.webp",
+    "foot": 0.9043,
+    "box": [
+     0.07958,
+     0.59067,
+     0.83292,
+     0.39067
+    ]
+   },
+   {
+    "name": "front",
+    "file": "wide-day-front-c41eb56f.webp",
+    "foot": 0.99344,
+    "box": [
+     0.0,
+     0.78267,
+     1.0,
+     0.21733
+    ]
+   }
+  ],
+  "tall-night-dots": [
+   {
+    "name": "lights1",
+    "file": "tall-night-lights1-57ac9c33.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "tall-night-lights2-29b9d102.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "tall-night-felt-61d4db27.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.61625,
+     1.0,
+     0.38375
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "tall-night-wall-5b67d5f1.webp",
+    "foot": 0.75793,
+    "box": [
+     0.0,
+     0.64208,
+     1.0,
+     0.13
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "tall-night-dots-thrown-fa760270.webp",
+    "foot": 0.78173,
+    "box": [
+     0.0,
+     0.705,
+     1.0,
+     0.09833
+    ]
+   },
+   {
+    "name": "back",
+    "file": "tall-night-dots-back-562a5f53.webp",
+    "foot": 0.85077,
+    "box": [
+     0.0,
+     0.60958,
+     1.0,
+     0.25667
+    ]
+   },
+   {
+    "name": "main",
+    "file": "tall-night-dots-main-6f9efc7a.webp",
+    "foot": 0.91268,
+    "box": [
+     0.04833,
+     0.71542,
+     0.90167,
+     0.21417
+    ]
+   },
+   {
+    "name": "front",
+    "file": "tall-night-front-a568f789.webp",
+    "foot": 0.9552,
+    "box": [
+     0.00833,
+     0.83792,
+     0.99167,
+     0.16208
+    ]
+   }
+  ],
+  "tall-night-chess": [
+   {
+    "name": "lights1",
+    "file": "tall-night-lights1-57ac9c33.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "tall-night-lights2-29b9d102.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "tall-night-felt-61d4db27.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.61625,
+     1.0,
+     0.38375
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "tall-night-wall-5b67d5f1.webp",
+    "foot": 0.75793,
+    "box": [
+     0.0,
+     0.64208,
+     1.0,
+     0.13
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "tall-night-chess-thrown-f025cf94.webp",
+    "foot": 0.78173,
+    "box": [
+     0.0,
+     0.705,
+     1.0,
+     0.09833
+    ]
+   },
+   {
+    "name": "back",
+    "file": "tall-night-chess-back-9db99473.webp",
+    "foot": 0.85077,
+    "box": [
+     0.0,
+     0.60958,
+     1.0,
+     0.25667
+    ]
+   },
+   {
+    "name": "main",
+    "file": "tall-night-chess-main-e95b73c5.webp",
+    "foot": 0.91268,
+    "box": [
+     0.04833,
+     0.71542,
+     0.90167,
+     0.21417
+    ]
+   },
+   {
+    "name": "front",
+    "file": "tall-night-front-a568f789.webp",
+    "foot": 0.9552,
+    "box": [
+     0.00833,
+     0.83792,
+     0.99167,
+     0.16208
+    ]
+   }
+  ],
+  "tall-day-dots": [
+   {
+    "name": "lights1",
+    "file": "tall-day-lights1-49f5a123.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "tall-day-lights2-63e37553.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "tall-day-felt-d341cb59.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.61625,
+     1.0,
+     0.38375
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "tall-day-wall-aa46eff0.webp",
+    "foot": 0.75793,
+    "box": [
+     0.0,
+     0.64208,
+     1.0,
+     0.13
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "tall-day-dots-thrown-5f871328.webp",
+    "foot": 0.78173,
+    "box": [
+     0.0,
+     0.70417,
+     1.0,
+     0.09917
+    ]
+   },
+   {
+    "name": "back",
+    "file": "tall-day-dots-back-5cc64bc7.webp",
+    "foot": 0.85077,
+    "box": [
+     0.0,
+     0.60958,
+     1.0,
+     0.25667
+    ]
+   },
+   {
+    "name": "main",
+    "file": "tall-day-dots-main-141c2457.webp",
+    "foot": 0.91268,
+    "box": [
+     0.04833,
+     0.71542,
+     0.90167,
+     0.21417
+    ]
+   },
+   {
+    "name": "front",
+    "file": "tall-day-front-eba49986.webp",
+    "foot": 0.9552,
+    "box": [
+     0.00833,
+     0.83792,
+     0.99167,
+     0.16208
+    ]
+   }
+  ],
+  "tall-day-chess": [
+   {
+    "name": "lights1",
+    "file": "tall-day-lights1-49f5a123.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "lights2",
+    "file": "tall-day-lights2-63e37553.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.0,
+     1.0,
+     0.74
+    ]
+   },
+   {
+    "name": "felt",
+    "file": "tall-day-felt-d341cb59.webp",
+    "foot": 0.62,
+    "box": [
+     0.0,
+     0.61625,
+     1.0,
+     0.38375
+    ]
+   },
+   {
+    "name": "wall",
+    "file": "tall-day-wall-aa46eff0.webp",
+    "foot": 0.75793,
+    "box": [
+     0.0,
+     0.64208,
+     1.0,
+     0.13
+    ]
+   },
+   {
+    "name": "thrown",
+    "file": "tall-day-chess-thrown-972a6e8b.webp",
+    "foot": 0.78173,
+    "box": [
+     0.0,
+     0.70417,
+     1.0,
+     0.09917
+    ]
+   },
+   {
+    "name": "back",
+    "file": "tall-day-chess-back-e56af58a.webp",
+    "foot": 0.85077,
+    "box": [
+     0.0,
+     0.60958,
+     1.0,
+     0.25667
+    ]
+   },
+   {
+    "name": "main",
+    "file": "tall-day-chess-main-295de07e.webp",
+    "foot": 0.91268,
+    "box": [
+     0.04833,
+     0.71542,
+     0.90167,
+     0.21417
+    ]
+   },
+   {
+    "name": "front",
+    "file": "tall-day-front-eba49986.webp",
+    "foot": 0.9552,
+    "box": [
+     0.00833,
+     0.83792,
+     0.99167,
+     0.16208
+    ]
+   }
+  ]
+ }
+}

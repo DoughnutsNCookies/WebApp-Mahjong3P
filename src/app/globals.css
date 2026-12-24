@@ -455,7 +455,7 @@ html[data-effects="full"] .seal { animation-delay: 1.5s; }
    since it's guidance rather than decoration; reduced motion gets a steady ring instead. Nothing in your
    hand moves while it isn't your turn. */
 @media (prefers-reduced-motion: no-preference) {
-  .hand-row.your-move .tile { animation: rowglow 1.8s ease-in-out infinite; }
+  .hand-row.your-move button.tile { animation: rowglow 1.8s ease-in-out infinite; }
   .hand-row .tile.selected { animation: picked 1.4s ease-in-out infinite; }
   .btn.cta:not(:disabled) { animation: cta 1.8s ease-out infinite; }
   .btn.win.cta { animation: cta-win 1.2s ease-out infinite; }
@@ -481,60 +481,23 @@ html[data-effects="full"] .seal { animation-delay: 1.5s; }
 }
 /* Discards someone took for a set or a win: still shown where they were thrown, greyed out. */
 .tile.dim { filter: grayscale(0.85); }
-/* Main menu: a 3D scene of big tiles behind everything, the title and buttons dead centre on top.
-   A tile is a face plus a stack of thin rounded layers behind it (Menu.tsx), so its thickness follows the
-   rounded corners; the scene turns by --rx/--ry, the light by --glint/--spot-*, set every frame. */
-.menu { position: relative; min-height: calc(100dvh - 130px); display: grid; place-items: center; overflow: hidden; margin: 0 -12px; }
-.menu-stage { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 44%; pointer-events: none; touch-action: none;
-  --glint: 50%; --spot-x: 38%; --spot-y: 30%; --shadow-x: 0px; --shadow-w: 1; }
-.menu-scene { position: absolute; left: 50%; top: 46%; width: 0; height: 0; transform-style: preserve-3d;
-  transform: rotateX(var(--rx, -8deg)) rotateY(var(--ry, 18deg)); }
-.t3d { --w: min(44vh, 62vw); --h: calc(var(--w) * 1.36); --r: calc(var(--w) * 0.085);
-  position: absolute; width: var(--w); height: var(--h); left: calc(var(--w) / -2); top: calc(var(--h) / -2);
-  transform-style: preserve-3d; transform: translate3d(var(--tx), var(--ty), var(--tz)) rotateZ(var(--rot)) rotateY(calc(var(--rot) * -1.3)); }
-.t3d-red, .t3d-green { --w: min(29vh, 40vw); }
-@media (prefers-reduced-motion: no-preference) {
-  /* Each tile floats on its own slow rhythm (the translate property composes with the transform). */
-  .t3d { animation: bob var(--bob, 7s) ease-in-out infinite; }
-  .t3d-green { animation-delay: -3s; }
-  .t3d-red { animation-delay: -5s; }
-}
-@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 calc(var(--w) * -0.03); } }
-.t3d-layer, .t3d-back, .t3d-front { position: absolute; inset: 0; border-radius: var(--r); }
-/* The stack sits a hair inside the face so no layer ever peeks past its edge. */
-.t3d-layer, .t3d-back { inset: 1px; }
-.t3d-layer { transform: translateZ(var(--z)); }
-/* The back: jade green, a little darker towards the edges, with a faint embossed ring like a real tile. */
-.t3d-back { transform: translateZ(var(--z)); background: radial-gradient(110% 100% at 50% 40%, #2f8f60, #16553b 70%, #0e3d2a);
-  box-shadow: inset 0 0 0 calc(var(--w) * 0.03) #0f45301f; }
-/* The face: ivory with a slight warm vignette and a bevelled rim; the character sits carved into it. */
-.t3d-front { overflow: hidden; display: grid; place-items: center; transform: translateZ(0.5px);
-  background: radial-gradient(130% 100% at 35% 25%, #fffdf5 0%, #f4ecd6 45%, #e7dcbd 100%);
-  box-shadow: inset 0 0 0 1px #ffffffa0, inset calc(var(--w) * 0.012) calc(var(--w) * 0.012) calc(var(--w) * 0.03) #ffffffb0,
-    inset calc(var(--w) * -0.012) calc(var(--w) * -0.012) calc(var(--w) * 0.035) #8d7c5466, inset 0 0 calc(var(--w) * 0.1) #c9b88f40; }
-.t3d-char { position: relative; z-index: 1; font: 900 calc(var(--w) * 0.72)/1 "MJ Heavy", "Noto Serif SC", "Songti SC", serif;
-  /* Engraved: a dark edge towards the light and a pale edge away from it. */
-  text-shadow: calc(var(--w) * -0.004) calc(var(--w) * -0.004) calc(var(--w) * 0.004) #00000073, calc(var(--w) * 0.005) calc(var(--w) * 0.005) 0 #ffffffd0,
-    0 0 calc(var(--w) * 0.02) #00000018; }
-.t3d-fei .t3d-char { color: #c4581c; }
-.t3d-red .t3d-char { color: #b4272d; }
-.t3d-green .t3d-char { color: #1f6b48; }
-/* Bone grain: fine noise, barely there. */
-.t3d-grain { position: absolute; inset: 0; opacity: 0.1; pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.25 0 0 0 0.7 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
-/* Light: a band of glint that slides across as the scene turns, and a soft highlight spot that follows it. */
-.t3d-sheen { position: absolute; inset: -20%; pointer-events: none;
-  background: linear-gradient(105deg, transparent calc(var(--glint) - 24%), #ffffff66 var(--glint), transparent calc(var(--glint) + 24%)); }
-.t3d-spot { position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(36% 28% at var(--spot-x) var(--spot-y), #ffffff59, transparent 70%); }
-/* The shadow on the floor moves the other way as the scene turns, so the tiles feel lit from one side. */
-.menu-floor { position: absolute; left: 50%; top: 84%; width: min(78vh, 96vw); height: 12vh; border-radius: 50%;
-  translate: calc(-50% + var(--shadow-x)) -50%; scale: var(--shadow-w) 1;
-  background: radial-gradient(closest-side, #00000045, #00000018 50%, transparent); filter: blur(8px); }
-html[data-mode="night"] .menu-floor, html[data-theme="macau"] .menu-floor { background: radial-gradient(closest-side, #00000085, #00000030 50%, transparent); }
-/* A warm halo behind the scene. */
-.menu::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(50% 45% at 50% 46%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 70%); }
+/* Main menu: the table (MenuScene.tsx) fills the screen behind everything, the title and buttons on top. */
+.menu { position: relative; min-height: calc(100dvh - 90px); display: grid; place-items: center; margin: 0 -12px; }
+.menu-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #04060c; animation: scene-in 700ms ease-out; }
+.menu-stage.wide-day, .menu-stage.tall-day { background: #e9dfc6; }
+.menu-scene { position: absolute; left: 50%; translate: -50% 0; }
+.menu-scene img { position: absolute; display: block; max-width: none; will-change: transform; backface-visibility: hidden; }
+/* The second set of lights is a picture on black, added to the first, so it can glow by itself. */
+.menu-scene .layer-lights2 { mix-blend-mode: screen; }
+@media (prefers-reduced-motion: no-preference) { .menu-scene .layer-lights2 { animation: lanterns 6s ease-in-out infinite; } }
+@keyframes lanterns { 0%, 100% { opacity: 1; } 35% { opacity: 0.62; } 60% { opacity: 0.9; } 78% { opacity: 0.55; } }
+@keyframes scene-in { from { opacity: 0; } }
+/* A soft shade (or light, by day) behind the menu so it reads over the lights. */
+.menu-stage::after { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, #000000a6, #00000059 55%, transparent) 50% 42% / 900px 112% no-repeat; }
+.menu-stage.wide-day::after, .menu-stage.tall-day::after { background-image: radial-gradient(closest-side, #fbf4e2d9, #fbf4e27a 55%, transparent); }
+/* On the menu the top bar sits straight on the picture, and the house-rules line steps aside. */
+.app:has(.menu) .topbar { background: none; border-color: transparent; }
+.app:has(.menu) .foot { display: none; }
 /* The front: title and buttons centred over the scene, solid so they read over the tiles. */
 .menu-front { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; width: min(480px, 100%); padding: 0 12px; }
 .menu-buttons { max-width: 360px; }
@@ -552,7 +515,15 @@ html[data-theme="macau"] .menu-title { -webkit-text-stroke: 1px #5a3408; }
 .menu-buttons .btn:not(.primary) { background: color-mix(in srgb, var(--panel) 92%, transparent); }
 .menu-tally { margin: 18px 0 0; padding: 6px 14px; border-radius: 999px; font-size: 0.92rem; color: var(--panel-ink);
   background: color-mix(in srgb, var(--panel) 88%, transparent); }
-@media (prefers-reduced-motion: reduce) { .t3d-sheen, .t3d-spot { display: none; } }
+@media (max-aspect-ratio: 4/5) {
+  /* Phones: the menu goes up, History and Settings share a row, and the tiles show below. */
+  .menu { place-items: start center; padding-top: 3vh; }
+  .menu-stage::after { background-size: 150% 78%; background-position: 50% 0; }
+  .menu-sub { margin-bottom: 16px; }
+  .menu-buttons { flex-flow: row wrap; }
+  .menu-buttons .btn { flex: 1 1 40%; min-height: 52px; }
+  .menu-buttons .btn.wide { flex-basis: 100%; }
+}
 /* Phone top bar: the small fei home button only (no title, no lanterns), and tab labels on one line. */
 .tab { white-space: nowrap; }
 @media (max-width: 520px) { .home-title { display: none; } html[data-theme="macau"] .lanterns { display: none; } }
