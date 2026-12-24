@@ -61,7 +61,13 @@ for (const run of [
   await page.locator('.menu-buttons .btn').first().click();
   await page.locator('.chess .hand-row').waitFor();
   const rows = await page.evaluate(() => new Set([...document.querySelectorAll('.chess .hand-row .tile')].map((t) => Math.round(t.getBoundingClientRect().bottom))).size);
-  if (rows > 2) fail(`the hand takes ${rows} rows`);
+  if (rows > (run.name === 'desktop' ? 3 : 4)) fail(`the hand takes ${rows} rows`);
+  // Sorted by piece: one kind of piece per group (the drawn tile stands alone), with a clear gap between groups.
+  const gap = await page.locator('.hand-row > .hand-set').evaluateAll((gs) => Math.min(...gs.slice(1).map((g, i) => {
+    const [a, b] = [gs[i].getBoundingClientRect(), g.getBoundingClientRect()];
+    return Math.abs(a.top - b.top) < 2 ? b.left - a.right : 99;
+  })));
+  if (gap < 8) fail(`only ${gap}px between pieces`);
 
   let moves = 0;
   let lost = 0; // hints that were gone before they could be read (a bot moved)
@@ -104,10 +110,25 @@ for (const run of [
       const split = await groups();
       if (split.at(-1).join() !== last || split.flat().length !== tiles) fail(`dragging to a new group went wrong: ${JSON.stringify(split.slice(-2))}`);
       if (await page.locator('.hand-row .tile.selected').count()) fail('a drag also picked the tile');
+      // A flick: press, move and let go all at once must not leave a tile hanging in the air.
+      await page.locator('.hand-row [data-at]').first().evaluate((el) => {
+        const { left, top } = el.getBoundingClientRect();
+        const send = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX: x, clientY: top + 5 }));
+        Element.prototype.setPointerCapture = function () {}; // these made-up pointers can't be captured
+        send('pointerdown', left + 5); send('pointermove', left + 40); send('pointerup', left + 40);
+      });
+      await page.waitForTimeout(50);
+      if (await page.locator('.drag-ghost').count()) fail('a flick left a tile in mid-drag');
       await fits('rearranged hand');
       await page.getByRole('button', { name: 'Sort by piece' }).click();
     }
     if (!(await clickOrMovedOn(page, hintBtn, KEY, at))) continue;
+    // Every call shows the set it would make.
+    for (const [text, tiles] of await page.locator('.chess .controls .btn').evaluateAll((bs) => bs.map((b) => [b.textContent.trim(), b.querySelectorAll('.tile').length]))) {
+      const want = text.startsWith('Pong') ? [3] : text.startsWith('Kong') ? [4] : text.startsWith('Chow') ? [3, 4] : null;
+      if (want && !want.includes(tiles)) fail(`${text} shows ${tiles} tiles`);
+      if (want && text.match(/^(Pong|Kong)/)) { await shot(`call-${text.slice(0, 4).toLowerCase()}`); await fits('calls'); }
+    }
     const button = page.locator('.btn.hinted');
     const tile = page.locator('.hand-row .tile.mark-best').first();
     if (await button.count()) {
@@ -117,7 +138,15 @@ for (const run of [
       await tile.click();
       await tile.click();
     } else if (await hintBtn.isVisible()) {
-      if (++lost > 20) { fail('the hint points at nothing'); break; }
+      if (++lost > 20) {
+        const seen = await page.evaluate(() => [...document.querySelectorAll('.controls .btn')].map((b) => {
+          const r = b.getBoundingClientRect();
+          return `${b.textContent} [${b.className}] at ${Math.round(r.top)}, on top: ${document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.className}`;
+        }));
+        await shot('stuck');
+        fail(`the hint points at nothing: ${seen.join('; ')}; ${await page.evaluate((k) => localStorage.getItem(k), KEY)}`);
+        break;
+      }
       continue;
     } else continue;
     moves++;

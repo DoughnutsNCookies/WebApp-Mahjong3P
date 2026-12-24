@@ -147,7 +147,7 @@ function claimOptions(s: ChessState, p: number, tile: Kind, from: number): Actio
   const pl = s.players[p];
   const out: Action[] = [];
   if (scoreWin({ hand: pl.hand, melds: pl.melds, discard: tile }, s.rules)) out.push({ type: 'win', player: p });
-  if (wallLeft(s) === 0) return out; // after the last tile only a win can be claimed
+  if (wallLeft(s) <= s.rules.leftOver) return out; // after the last draw only a win can be claimed
   for (const set of setsWith(counts(pl.hand), tile)) {
     if (set.type === 'pair') continue;
     // A claim is followed by a throw, so something other than a general has to be left.
@@ -224,7 +224,7 @@ export function applyActionInPlace(s: ChessState, a: Action): void {
 
 function draw(s: ChessState, p: number) {
   s.pending = null;
-  if (!wallLeft(s)) return end(s);
+  if (wallLeft(s) <= s.rules.leftOver) return end(s);
   const tile = s.wall[s.head++];
   s.players[p].hand.push(tile);
   sort(s.players[p].hand);

@@ -73,12 +73,24 @@ describe('chess scoring', () => {
   it('adds kang hu +12, pong hu +6 and three colours +12, and they add up', () => {
     const inside = 'Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Pg Sg Sg Sg Ar Ar Er Er Gr Gy Gg';
     const kang = score(inside)!;
-    expect(kang.bonuses.map((b) => b.points)).toEqual([12, 12]);
-    expect(kang.points).toBe(24 + 3 + 3 + 24);
+    expect(kang.bonuses.map((b) => b.points)).toEqual([2, 12, 12]);
+    expect(kang.points).toBe(24 + 3 + 3 + 2 + 24);
     const pong = score(inside.replace('Sg Sg Sg ', ''), [meld('three', 'Sg Sg Sg')])!;
-    expect(pong.bonuses.map((b) => b.points)).toEqual([6, 12]);
+    expect(pong.bonuses.map((b) => b.points)).toEqual([2, 6, 12]);
     // A white general spoils the three colours.
-    expect(score(inside.replace('Gg', 'Gw'))!.bonuses.map((b) => b.points)).toEqual([12]);
+    expect(score(inside.replace('Gg', 'Gw'))!.bonuses.map((b) => b.points)).toEqual([2, 12]);
+  });
+
+  it('自摸 is +2 on top of 22, never on a discard, and never helps to reach 22', () => {
+    // Fours of cars and horses, three cannons, two generals, and pairs: 8 + 8 + 3 + 2 = 21, plus a line worth 1.
+    const hand = 'Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Gr Gy Ag Eg Gg Sw Sw Ar Ar Er';
+    const drawn = score(`${hand} Er`)!;
+    expect([drawn.base, drawn.points]).toEqual([22, 24]);
+    const [Er] = parse('Er');
+    const thrown = score(hand, [], Er)!;
+    expect([thrown.base, thrown.points]).toEqual([22, 22]);
+    // One line fewer is 20 points: the +2 doesn't rescue it.
+    expect(score('Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Gr Ag Ag Eg Eg Sw Sw Ar Ar Er Er')).toBeNull();
   });
 
   it('agrees with a brute-force search on thousands of random hands', () => {
@@ -186,6 +198,22 @@ describe('chess round', () => {
     expect(u.players[1].hand).toHaveLength(22);
   });
 
+  it('stops with 5 tiles left: the last throw can only be won on, then nobody wins', () => {
+    const at = (left: number) => {
+      const s = table([`${filler} Cr Cg Cy Sw`, `${filler} Hr Pr Sw`, `${filler} Cr Cr Cr`]);
+      s.head = s.wall.length - left;
+      return applyAction(s, { type: 'discard', player: 0, tile: Cr });
+    };
+    expect(at(6).phase).toBe('claim'); // one more tile can be drawn, so a pong is still on
+    const end = at(5);
+    expect(end.result).toMatchObject({ type: 'draw', chart: [0, 0, 0], nextDealer: 1 });
+    expect(end.wall.length - end.head).toBe(5);
+    // A winning throw still counts.
+    const s = table([`${filler} Sr Cr Cg Sw`, 'Hy Hy Hy Hy Pg Pg Pg Pg Aw Aw Aw Aw Er Er Gr Gy Ey Ey Sr Gg Gw', `${filler} Hr Pr Sw`]);
+    s.head = s.wall.length - 5;
+    expect(applyAction(s, { type: 'discard', player: 0, tile: Sr }).pending!.options[1].map((a) => a.type)).toEqual(['win', 'pass']);
+  });
+
   it('plays whole rounds: tiles and money balance, points are even, and the log replays to the same end', () => {
     const rng = makeRng(5);
     let wins = 0;
@@ -201,6 +229,7 @@ describe('chess round', () => {
         expect(counts(all).every((n) => n === 4)).toBe(true);
       }
       const r = s.result!;
+      expect(s.wall.length - s.head).toBeGreaterThanOrEqual(5);
       expect(r.total.reduce((x, y) => x + y, 0)).toBe(0);
       expect(r.nextDealer).toBe((i + 1) % 3);
       if (r.type === 'win') {

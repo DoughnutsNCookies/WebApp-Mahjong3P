@@ -1,9 +1,6 @@
-/* The chess game: 22 tiles make two rows of 11, and the pieces are coloured tiles. The rest is globals.css. */
+/* The chess game: a phone fits 11 tiles across, and the pieces are coloured tiles. The rest is globals.css. */
 .chess { --hand-w: min(48px, calc((min(100vw, 900px) - 42px - 10 * var(--hand-gap)) / 11.4)); }
-.chess .hand-row { flex-wrap: wrap; row-gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.chess .hand-row:not(.grouped) { max-width: calc(11.4 * var(--hand-w) + 10 * var(--hand-gap) + 1px); }
-.hand-row .sorted { display: contents; }
-.chess .hand-row.grouped { column-gap: 10px; }
+.chess .hand-row { flex-wrap: wrap; gap: 8px 12px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hand-set { display: inline-flex; gap: 1px; }
 .hand-set.long { max-width: calc(11 * var(--hand-w) + 10 * var(--hand-gap) + 1px); flex-wrap: wrap; gap: 8px var(--hand-gap); }
 .hand-set.loose .tile:not(.selected) { border-style: dashed; }
@@ -21,6 +18,9 @@
 .hand-tools .btn[aria-pressed="true"] { border-color: var(--green); color: var(--green); font-weight: 600; }
 .chess .chip { white-space: nowrap; }
 .chess .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.chess .btn .meld { padding-right: 0; gap: 3px; }
+/* A white edge, so green tiles stand out on the green button. */
+html .chess .btn .tile { border: 1.5px solid #fffdf7; }
 .chess .btn.hinted { outline: 3px solid var(--gold); outline-offset: 2px; }
 .chess-sets li { align-items: center; gap: 8px; }
 .chess-sets li > .muted { flex: 1; }

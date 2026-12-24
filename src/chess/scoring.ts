@@ -51,6 +51,7 @@ export function scoreWin(w: WinInput, rules: ChessRules = CHESS_RULES): Score | 
     const base = sum(sets);
     if (base < rules.minPoints) return;
     const bonuses: Bonus[] = [];
+    if (w.discard === undefined) bonuses.push({ label: 'Self-drawn 自摸', points: rules.bonus.selfDrawn });
     const same = sets.filter((s) => s.type === 'three' || s.type === 'four');
     if (same.length >= rules.pongHuSets && sets.every((s) => SAME.includes(s.type))) {
       bonuses.push(same.every((s) => !s.outside)

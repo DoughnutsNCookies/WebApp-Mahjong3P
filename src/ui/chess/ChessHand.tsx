@@ -4,7 +4,7 @@
 // put them together, or onto the + to start a new group; tap a tile twice to throw it.
 
 import { PointerEvent as ReactPointerEvent, Ref, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { counts, isGeneral, Kind, makeSplitter, setPoints } from '../../chess';
+import { counts, isGeneral, Kind, makeSplitter, pieceOf, PIECES, setPoints } from '../../chess';
 import { ChessTile } from './ChessTile';
 import { Drop, Groups, isSet, moveTile, reconcile, removeAt, Spot } from './layout';
 
@@ -20,6 +20,7 @@ export function arrange(hand: Kind[]) {
   };
 }
 
+interface Drag { from: Spot; tile: Kind; drop: Drop | null }
 type Mode = 'piece' | 'sets' | 'mine';
 const DRAG_FROM = 6; // px moved before a tap becomes a drag
 
@@ -43,7 +44,10 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
   const [mode, setMode] = useState<Mode>('piece');
   const [mine, setMine] = useState<{ seed: number; groups: Groups }>({ seed, groups: [] });
   const [picked, setPicked] = useState<Spot | null>(null);
-  const [drag, setDrag] = useState<{ from: Spot; tile: Kind; drop: Drop | null } | null>(null);
+  const [drag, showDrag] = useState<Drag | null>(null);
+  // The same, readable at once: a quick flick can end before React has drawn its start.
+  const live = useRef<Drag | null>(null);
+  const setDrag = (d: Drag | null) => { live.current = d; showDrag(d); };
   const row = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; from: Spot; id: number } | null>(null);
@@ -58,11 +62,13 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
       return [...a.sets, ...a.loose.map((t) => [t])];
     }
     const rest = hand.slice();
-    if (apart === null) return [rest];
-    rest.splice(rest.lastIndexOf(apart), 1);
-    return [rest, [apart]];
+    if (apart !== null) rest.splice(rest.lastIndexOf(apart), 1);
+    const pieces = Array.from({ length: PIECES }, (_, p) => rest.filter((t) => pieceOf(t) === p)).filter((g) => g.length);
+    return apart === null ? pieces : [...pieces, [apart]];
   }, [shown, mine, hand, apart]);
 
+  /** The group that is just the drawn (or winning) tile, when sorted by piece. */
+  const isApart = (g: number) => shown === 'piece' && apart !== null && g === groups.length - 1;
   const throwPicked = (tile: Kind, at: Spot) => {
     // The very tile you tapped goes, not another copy of it from one of your groups.
     if (shown === 'mine') setMine({ seed, groups: removeAt(groups, at) });
@@ -104,7 +110,8 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
   const onMove = (e: ReactPointerEvent) => {
     const p = press.current;
     if (!p || p.id !== e.pointerId) return;
-    if (!drag) {
+    const now = live.current;
+    if (!now) {
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_FROM) return;
       const tile = groups[p.from.group]?.[p.from.index];
       if (tile === undefined) { press.current = null; return; }
@@ -119,16 +126,17 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
     }
     if (ghost.current) ghost.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -70%) scale(1.12)`;
     const drop = dropAt(e.clientX, e.clientY);
-    if (JSON.stringify(drop) !== JSON.stringify(drag.drop)) setDrag({ ...drag, drop });
+    if (JSON.stringify(drop) !== JSON.stringify(now.drop)) setDrag({ ...now, drop });
   };
   const finish = (e: ReactPointerEvent, cancelled: boolean) => {
     if (press.current?.id !== e.pointerId) return;
     press.current = null;
-    if (!drag) return;
+    const now = live.current;
+    if (!now) return;
     justDragged.current = true; // the click that follows a drag isn't a tap
     // If the tile has gone meanwhile (it can't on your turn, but be safe) there is nothing to move.
-    if (!cancelled && drag.drop && groups[drag.from.group]?.[drag.from.index] === drag.tile) {
-      setMine({ seed, groups: moveTile(groups, drag.from, drag.drop) });
+    if (!cancelled && now.drop && groups[now.from.group]?.[now.from.index] === now.tile) {
+      setMine({ seed, groups: moveTile(groups, now.from, now.drop) });
     }
     setDrag(null);
   };
@@ -145,7 +153,7 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
     >
       <ChessTile
         kind={tile} size="hand"
-        fx={won && shown === 'piece' && g === 1 ? 'win' : undefined}
+        fx={won && isApart(g) ? 'win' : undefined}
         selected={selected === tile && picked?.group === g && picked.index === i}
         marked={best === tile}
         onClick={myTurn && canThrow(tile) ? () => tap(tile, { group: g, index: i }) : undefined} // generals can't even be picked up
@@ -157,7 +165,7 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
     <>
       <div
         ref={row} aria-label="Your hand"
-        className={`hand-row ${shown === 'piece' ? '' : 'grouped'}${myTurn && selected === null && !drag ? ' your-move' : ''}${drag ? ' dragging' : ''}`}
+        className={`hand-row${myTurn && selected === null && !drag ? ' your-move' : ''}${drag ? ' dragging' : ''}`}
         onPointerDown={onDown} onPointerMove={onMove}
         onPointerUp={(e) => finish(e, false)} onPointerCancel={(e) => finish(e, true)}
         onClickCapture={(e) => { if (justDragged.current) { e.stopPropagation(); justDragged.current = false; } }}
@@ -165,7 +173,7 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
         {groups.map((g, i) => (
           <span
             key={i}
-            className={shown === 'piece' ? (i ? 'drawn' : 'sorted') : `hand-set${g.length > 4 ? ' long' : isSet(g) ? '' : ' loose'}`}
+            className={`hand-set${isApart(i) ? ' drawn' : ''}${g.length > 4 ? ' long' : shown === 'piece' || isSet(g) ? '' : ' loose'}`}
           >
             {g.map((t, j) => slot(t, i, j, j === g.length - 1))}
           </span>

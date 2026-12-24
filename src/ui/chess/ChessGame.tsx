@@ -59,7 +59,7 @@ function caption(g: ChessState, names: string[]): ReactNode {
     const ev = g.events[i];
     if (ev.e === 'end') {
       const r = ev.result;
-      if (r.type === 'draw') return 'The tiles ran out: nobody won.';
+      if (r.type === 'draw') return `Only ${g.rules.leftOver} tiles left: nobody won.`;
       return `${names[r.winner!]} won ${r.from === undefined ? `on ${r.winner === 0 ? 'your' : 'their'} own draw` : `on ${whose(r.from)} throw`}.`;
     }
     if (ev.e === 'claim') return <>{names[ev.action.player]} took {whose(ev.from)} <ChessTile kind={ev.tile} /> for a {callOf(ev.action)}</>;
@@ -83,7 +83,7 @@ function useMoments(layer: RefObject<HTMLDivElement | null>, g: ChessState, name
         if (winner !== undefined) playSound('gong');
         const coins = Math.min(10, Math.max(2, Math.ceil(Math.max(...total.map(Math.abs)) / 40)));
         if (total.some(Boolean)) playSound('coins', total[0] < 0 ? -coins : coins);
-        if (show && winner === undefined) playMoment(show, settings.theme, 'draw', 'The tiles ran out');
+        if (show && winner === undefined) playMoment(show, settings.theme, 'draw', `${g.rules.leftOver} tiles left`);
         if (show && winner !== undefined) playMoment(show, settings.theme, 'hu', names[winner], total[winner]);
         continue;
       }
@@ -155,13 +155,15 @@ export function ChessGame({ game, names, tally, settings, onAct, onNext }: {
   // The tile just drawn (or won on) sits apart from the rest.
   const apart = myTurn && game.turnDrew ? game.lastDrawn : ended && r?.winner === 0 ? winTile : null;
 
+  /** The set a call would make, drawn on its button. */
+  const preview = (tiles: Kind[]) => <span className="meld">{tiles.map((t, i) => <ChessTile key={i} kind={t} />)}</span>;
   const label = (a: Action) => {
     switch (a.type) {
       case 'win': case 'selfWin': return `Hu! ${win?.points} points`;
-      case 'pong': return 'Pong';
-      case 'claimKong': return 'Kong';
-      case 'addKong': return <>Kong <ChessTile kind={a.tile} /></>;
-      case 'chow': return <>Chow {[...a.tiles, game.pending!.tile].sort((x, y) => x - y).map((t, i) => <ChessTile key={i} kind={t} />)}</>;
+      case 'pong': return <>Pong {preview(Array(3).fill(game.pending!.tile))}</>;
+      case 'claimKong': return <>Kong {preview(Array(4).fill(game.pending!.tile))}</>;
+      case 'addKong': return <>Kong {preview(Array(4).fill(a.tile))}</>;
+      case 'chow': return <>Chow {preview([...a.tiles, game.pending!.tile].sort((x, y) => x - y))}</>;
       default: return 'Pass';
     }
   };
@@ -231,7 +233,7 @@ export function ChessGame({ game, names, tally, settings, onAct, onNext }: {
 
       <div className="status-line pinned">
         <p className="caption" key={game.events.length} aria-live="polite">{caption(game, names)}</p>
-        <span className="muted wall">Left: {wallLeft(game)}</span>
+        <span className="muted wall">Left: {wallLeft(game)} (ends at {game.rules.leftOver})</span>
       </div>
 
       <div className="controls">

@@ -15,7 +15,7 @@ export function ChessResult({ result: r, names, onNext }: { result: RoundResult;
   return (
     <div className="panel result" role="dialog" aria-label="Round result">
       <p className="lead">
-        {r.type === 'draw' ? 'The tiles ran out and nobody won. Side points are still settled.'
+        {r.type === 'draw' ? 'No more tiles to draw, and nobody won. Side points are still settled.'
           : `${names[r.winner!]} won with ${r.score!.points} points${r.from === undefined ? ', self-drawn' : ` off ${r.from === 0 ? 'your' : `${names[r.from]}'s`} throw`}.`}
       </p>
       {r.score && (
@@ -64,8 +64,8 @@ export function ChessRulesPanel() {
           <tr><td>Generals, four the same or all four colours</td><td>–</td><td>10</td></tr>
         </tbody>
       </table>
-      <p>Put all 22 tiles into sets, pairs or generals worth at least 22 points. Chow only from the player before you. Generals can&apos;t be thrown, and a kong draws no extra tile.</p>
-      <p>Bonuses once you have 22: pong pong hu +6, kang kang hu (all inside) +12, only three colours in the whole hand +12.</p>
+      <p>Put all 22 tiles into sets, pairs or generals worth at least 22 points. Chow only from the player before you. Generals can&apos;t be thrown, and a kong draws no extra tile. The round ends when 5 tiles are left.</p>
+      <p>Bonuses once you have 22: winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu (all inside) +12, only three colours in the whole hand +12.</p>
     </details>
   );
 }

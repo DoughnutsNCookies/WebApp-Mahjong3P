@@ -10,6 +10,7 @@ normal mahjong set: the winds are the generals; 1-4 and 6-9 of each suit are the
 
 **Play:** 3 players hold 21 tiles and win on the 22nd. Chow only from the player before you, pong and kong from
 anyone, then throw a tile. No replacement tile after a kong. Generals can't be thrown. The dealer rotates every round.
+With 5 tiles left nobody draws any more: the last throw can still be won on, then the round ends without a winner.
 
 **Winning:** every tile is in a set, a pair or is a general, and the sets reach 22 points before any bonus.
 
@@ -25,7 +26,7 @@ anyone, then throw a tile. No replacement tile after a kong. Generals can't be t
 A set finished by someone's discard is outside, also when it wins. Every set's points are odd exactly when its
 tile count is, so a 22-tile hand always scores even.
 
-**Bonuses** (added after reaching 22, and they add up): pong pong hu +6, kang kang hu +12 (instead of the +6), only
+**Bonuses** (added after reaching 22, and they add up): winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu +12 (instead of the +6), only
 three colours in the whole hand, generals included, +12.
 
 **Payment:** each loser pays the winner the chart amount, whoever threw the tile: 22 = 1.00, 24 = 1.40, 26 = 1.60,
