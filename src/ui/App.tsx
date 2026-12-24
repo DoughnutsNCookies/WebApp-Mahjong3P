@@ -35,9 +35,9 @@ const initialTab = (): Tab => {
 };
 
 export function App() {
-  const m = useMatch();
-  useLook(m.settings);
   const [tab, setTabState] = useState<Tab>(initialTab);
+  const m = useMatch(tab === 'play');
+  useLook(m.settings);
   const setTab = (t: Tab) => {
     setTabState(t);
     try { sessionStorage.setItem(TAB_KEY, t); } catch { /* private browsing: fine */ }

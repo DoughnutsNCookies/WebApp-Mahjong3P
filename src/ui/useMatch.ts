@@ -40,7 +40,8 @@ function loadInitial() {
   return { settings, match, game, recorded };
 }
 
-export function useMatch() {
+/** `onTable`: a table is on screen. The bots wait while this one isn't, so a round never plays on unseen. */
+export function useMatch(onTable: boolean) {
   const [initial] = useState(loadInitial);
   const [settings, setSettingsState] = useState<Settings>(initial.settings);
   const [match, setMatch] = useState<MatchState>(initial.match);
@@ -66,8 +67,9 @@ export function useMatch() {
   const aiStatus: 'off' | 'loading' | 'ready' | 'failed' = !wantAi ? 'off' : ai.model ? 'ready' : ai.error ? 'failed' : 'loading';
 
   // Bots take their turn.
+  const active = onTable && settings.game === 'dots';
   useEffect(() => {
-    if (!game || game.phase === 'ended') return;
+    if (!active || !game || game.phase === 'ended') return;
     const bot = waitingFor(game).find((p) => p !== 0);
     if (bot === undefined) return;
     const level = settings.levels[bot - 1];
@@ -81,7 +83,7 @@ export function useMatch() {
       setGame((g) => (g && g.phase !== 'ended' ? applyAction(g, move(g)) : g));
     }, delay);
     return () => clearTimeout(t);
-  }, [game, settings.speed, settings.levels, ai.model, aiStatus]);
+  }, [active, game, settings.speed, settings.levels, ai.model, aiStatus]);
 
   // A round just ended: settle the tally and save the hand, once.
   useEffect(() => {

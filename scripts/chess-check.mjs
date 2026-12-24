@@ -48,6 +48,11 @@ for (const run of [
 
   await page.goto(base);
   await page.evaluate((look) => localStorage.setItem('mj3p.v1.settings', JSON.stringify({ speed: 'fast', effects: 'calm', levels: ['normal', 'ai'], ...look })), run.look);
+  // A dots round where a bot holds all four fei: it would win at once if that table played on in the background.
+  await page.evaluate(() => {
+    localStorage.removeItem('mj3p.v1.match');
+    localStorage.setItem('mj3p.v1.current', JSON.stringify({ seed: 35, dealer: 0, unitSen: 20, actions: [] }));
+  });
   await page.reload();
   await page.getByRole('group', { name: 'Choose a game' }).getByRole('button', { name: 'Chess Mahjong' }).click();
   await page.getByRole('heading', { name: 'Chess Mahjong' }).waitFor();
@@ -130,10 +135,10 @@ for (const run of [
   else {
     await shot('4-result');
     await fits('result');
-    const saved = await page.evaluate(() => ({ chess: JSON.parse(localStorage.getItem('mj3p.v1.chess.match')), dots: localStorage.getItem('mj3p.v1.match') }));
+    const saved = await page.evaluate(() => ({ chess: JSON.parse(localStorage.getItem('mj3p.v1.chess.match')), dots: localStorage.getItem('mj3p.v1.match'), dotsRound: JSON.parse(localStorage.getItem('mj3p.v1.current')) }));
     if (saved.chess?.rounds !== 1) fail(`${saved.chess?.rounds} rounds counted instead of 1`);
     if (saved.chess?.tally.reduce((a, b) => a + b, 0) !== 0) fail('the tally does not balance');
-    if (saved.dots) fail('the dots game was touched');
+    if (saved.dots || saved.dotsRound.seed !== 35 || saved.dotsRound.actions.length) fail('the dots game was touched');
     await page.getByRole('button', { name: 'Next round' }).click();
     await result.waitFor({ state: 'detached' });
     await page.getByText('Points and rules').click();
