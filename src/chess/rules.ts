@@ -1,0 +1,25 @@
+// House rules of the Sabah chess game, from Sean and the family's points sheet (2026-12-24). See docs/CHESS.md.
+
+export interface ChessRules {
+  /** Fewest points to win, counted before any bonus. */
+  minPoints: number;
+  /** What each loser pays the winner, in sen, by points (always even). At or above the last entry pays that. */
+  chart: [points: number, sen: number][];
+  /** One side point, in sen. */
+  sideSen: number;
+  /** Bonuses, added once the hand already has minPoints. */
+  bonus: { pongHu: number; kangHu: number; threeColours: number };
+  /** ASSUMPTION: a pong hu or kang hu needs at least this many sets of three or four the same. */
+  pongHuSets: number;
+}
+
+export const CHESS_RULES: ChessRules = {
+  minPoints: 22,
+  chart: [[22, 100], [24, 140], [26, 160], [28, 180], [30, 200], [32, 300], [34, 400], [36, 500], [38, 600], [40, 1000]],
+  sideSen: 20,
+  bonus: { pongHu: 6, kangHu: 12, threeColours: 12 },
+  pongHuSets: 4,
+};
+
+/** Tiles held between turns; a winning hand is one more. An even winning hand always scores even points. */
+export const HAND = 21;

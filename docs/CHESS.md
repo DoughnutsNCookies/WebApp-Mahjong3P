@@ -1,0 +1,43 @@
+# The Sabah chess game (象棋麻将, Four Colour tiles)
+
+The second game on mahjong.schuahsolutions.com. Rules from Sean and the family's points sheet (2026-12-24).
+Code: `src/chess/`. Tests: `tests/chess.test.ts`. Simulator: `npx tsx scripts/chess-sim.ts`.
+
+**Tiles:** 7 pieces (general, advisor, elephant, car, horse, cannon, soldier) x 4 colours x 4 copies = 112. With a
+normal mahjong set: the winds are the generals; 1-4 and 6-9 of each suit are the other six pieces.
+
+**Play:** 3 players hold 21 tiles and win on the 22nd. Chow only from the player before you, pong and kong from
+anyone, then throw a tile. No replacement tile after a kong. Generals can't be thrown. The dealer rotates every round.
+
+**Winning:** every tile is in a set, a pair or is a general, and the sets reach 22 points before any bonus.
+
+| Set | Outside | Inside |
+|---|---|---|
+| Pair, same colour | 0 | 0 |
+| Three the same | 1 | 3 |
+| Four the same | 6 | 8 |
+| One piece in 3 / 4 colours | 1 / 4 | 1 / 4 |
+| 將士象 or 車馬包 in one colour | 1 | 1 |
+| Generals: single / three the same / four the same or four colours | 1 / 5 / 10 | 1 / 5 / 10 |
+
+A set finished by someone's discard is outside, also when it wins. Every set's points are odd exactly when its
+tile count is, so a 22-tile hand always scores even.
+
+**Bonuses** (added after reaching 22, and they add up): pong pong hu +6, kang kang hu +12 (instead of the +6), only
+three colours in the whole hand, generals included, +12.
+
+**Payment:** each loser pays the winner the chart amount, whoever threw the tile: 22 = 1.00, 24 = 1.40, 26 = 1.60,
+28 = 1.80, 30 = 2.00, 32 = 3.00, 34 = 4.00, 36 = 5.00, 38 = 6.00, 40 and up = 10.00. Then every pair of players,
+the winner included, settles the difference in side points at 20 sen, also when nobody wins: each general 1,
+four the same 2 outside or 4 inside.
+
+Example: 22 points, side points 3 (winner), 6 and 1: +1.80, +0.60, -2.40.
+
+## Assumptions, not confirmed
+
+- Kang kang hu is 坎坎胡: every three and four the same is inside.
+- A pong or kang hu may include pairs and single generals, and needs at least four sets of three or four the same.
+- Mixed-colour sets are claimed like chows: only from the player before you.
+- An added kong can't be robbed.
+- A colour can't be added later to a shown set of three colours.
+- With only generals left in hand, one may be thrown (nobody can take it).
