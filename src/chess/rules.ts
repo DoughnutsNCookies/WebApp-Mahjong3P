@@ -9,6 +9,11 @@ export interface ChessRules {
   sideSen: number;
   /** Bonuses, added once the hand already has minPoints. */
   bonus: { selfDrawn: number; pongHu: number; kangHu: number; threeColours: number };
+  /**
+   * After a win the winner turns over the last tile. Each of their sets of that same piece pays extra: one piece in
+   * four colours, or four the same (inside or outside). Not for generals. It never helps to reach minPoints.
+   */
+  lastTile: { fourColours: number; fourInside: number; fourOutside: number };
   /** Tiles never drawn: with this many left the round ends without a winner (Sean, 2026-12-24). */
   leftOver: number;
   /** ASSUMPTION: a pong hu or kang hu needs at least this many sets of three or four the same. */
@@ -20,6 +25,7 @@ export const CHESS_RULES: ChessRules = {
   chart: [[22, 100], [24, 140], [26, 160], [28, 180], [30, 200], [32, 300], [34, 400], [36, 500], [38, 600], [40, 1000]],
   sideSen: 20,
   bonus: { selfDrawn: 2, pongHu: 6, kangHu: 12, threeColours: 12 },
+  lastTile: { fourColours: 4, fourInside: 6, fourOutside: 4 },
   leftOver: 5,
   pongHuSets: 4,
 };

@@ -29,6 +29,10 @@ tile count is, so a 22-tile hand always scores even.
 **Bonuses** (added after reaching 22, and they add up): winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu +12 (instead of the +6), only
 three colours in the whole hand, generals included, +12.
 
+**Last tile:** after a win the winner turns over the last tile. Each of their sets of that same piece (any colour) adds
+points: one piece in four colours +4, four the same +6 inside or +4 outside. Two such sets pay twice. Like the bonuses, it
+can't help to reach 22.
+
 **Payment:** each loser pays the winner the chart amount, whoever threw the tile: 22 = 1.00, 24 = 1.40, 26 = 1.60,
 28 = 1.80, 30 = 2.00, 32 = 3.00, 34 = 4.00, 36 = 5.00, 38 = 6.00, 40 and up = 10.00. Then every pair of players,
 the winner included, settles the difference in side points at 20 sen, also when nobody wins: each general 1,
@@ -42,5 +46,6 @@ Example: 22 points, side points 3 (winner), 6 and 1: +1.80, +0.60, -2.40.
 - A pong or kang hu may include pairs and single generals, and needs at least four sets of three or four the same.
 - Mixed-colour sets are claimed like chows: only from the player before you.
 - An added kong can't be robbed.
+- The last tile gives nothing for four generals (Sean said "normal tiles"), and it isn't a side point.
 - A colour can't be added later to a shown set of three colours.
 - With only generals left in hand, one may be thrown (nobody can take it).

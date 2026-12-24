@@ -2,7 +2,7 @@
 
 import { CHESS_RULES, ChessRules } from './rules';
 import { IMPOSSIBLE, makeSplitter, setPoints, setsWith, SetType, Splitter, TileSet } from './sets';
-import { colourOf, counts, isGeneral, Kind } from './tiles';
+import { colourOf, counts, isGeneral, Kind, pieceOf } from './tiles';
 
 /** A set shown on the table. */
 export interface Meld extends TileSet {
@@ -26,6 +26,15 @@ export interface Score {
 const anySets = makeSplitter({ loose: IMPOSSIBLE, point: 1 });
 const sameSets = makeSplitter({ loose: IMPOSSIBLE, point: 1, sameOnly: true });
 
+/** Splitters that favour one piece's full sets, for the last tile (made when first needed). */
+const lucky = new Map<string, Splitter>();
+function luckySplitter(piece: number, sameOnly: boolean, extra: ChessRules['lastTile']): Splitter {
+  const key = `${piece} ${sameOnly} ${extra.fourColours} ${extra.fourInside}`;
+  let s = lucky.get(key);
+  if (!s) lucky.set(key, s = makeSplitter({ loose: IMPOSSIBLE, point: 1, sameOnly, lucky: { piece, mixed4: extra.fourColours, four: extra.fourInside } }));
+  return s;
+}
+
 const scored = (s: TileSet, outside: boolean): ScoredSet => ({
   type: s.type, tiles: s.tiles, outside, points: setPoints(s.type, isGeneral(s.tiles[0]) && s.type !== 'line', outside),
 });
@@ -38,6 +47,8 @@ export interface WinInput {
   melds: Meld[];
   /** The discard being won on, if any: the set it completes counts as outside. */
   discard?: Kind;
+  /** The tile turned over after the win. */
+  lastTile?: Kind;
 }
 
 /** The best score of a complete hand, or null if it isn't complete or its sets don't reach the minimum. */
@@ -46,6 +57,10 @@ export function scoreWin(w: WinInput, rules: ChessRules = CHESS_RULES): Score | 
   const tiles = [...w.hand, ...w.melds.flatMap((m) => m.tiles), ...(w.discard === undefined ? [] : [w.discard])];
   const threeColours = new Set(tiles.map(colourOf)).size <= 3;
   let best: Score | null = null;
+  // The last tile counts by its piece, whatever its colour (all four of a colour are already used in four the same).
+  const last = w.lastTile === undefined || isGeneral(w.lastTile) ? null : pieceOf(w.lastTile);
+  const splitters = last === null ? [anySets, sameSets]
+    : [anySets, sameSets, luckySplitter(last, false, rules.lastTile), luckySplitter(last, true, rules.lastTile)];
 
   const consider = (sets: ScoredSet[]) => {
     const base = sum(sets);
@@ -59,13 +74,21 @@ export function scoreWin(w: WinInput, rules: ChessRules = CHESS_RULES): Score | 
         : { label: 'Pong pong hu', points: rules.bonus.pongHu });
     }
     if (threeColours) bonuses.push({ label: 'Only three colours', points: rules.bonus.threeColours });
+    if (last !== null) {
+      for (const s of sets) {
+        if (pieceOf(s.tiles[0]) !== last || (s.type !== 'mixed4' && s.type !== 'four')) continue;
+        const { fourColours, fourInside, fourOutside } = rules.lastTile;
+        bonuses.push(s.type === 'mixed4' ? { label: 'Last tile, four colours', points: fourColours }
+          : { label: `Last tile, four the same ${s.outside ? 'outside' : 'inside'}`, points: s.outside ? fourOutside : fourInside });
+      }
+    }
     const points = base + bonuses.reduce((a, b) => a + b.points, 0);
     if (!best || points > best.points) best = { points, base, sets, bonuses };
   };
 
   /** Splits what's still in the hand, both freely and as same-tile sets only (for a pong hu). */
   const finish = (melds: ScoredSet[], extra: ScoredSet[]) => {
-    for (const s of [anySets, sameSets] as Splitter[]) {
+    for (const s of splitters) {
       if (s.value(n) < 0) continue;
       consider([...melds, ...extra, ...s.split(n).sets.map((x) => scored(x, false))]);
     }

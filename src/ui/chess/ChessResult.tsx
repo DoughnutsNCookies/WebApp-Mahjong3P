@@ -27,7 +27,13 @@ export function ChessResult({ result: r, names, onNext }: { result: RoundResult;
               <span>{s.points}</span>
             </li>
           ))}
-          {r.score.bonuses.map((b) => <li key={b.label}><span>Bonus: {b.label.toLowerCase()}</span><span>+{b.points}</span></li>)}
+          {r.lastTile !== undefined && (
+            <li>
+              <span className="meld"><span className="arrive last-tile"><ChessTile kind={r.lastTile} /></span></span>
+              <span className="muted">Last tile turned over{r.score.bonuses.some((b) => b.label.startsWith('Last tile')) ? '' : ': no bonus'}</span>
+            </li>
+          )}
+          {r.score.bonuses.map((b, i) => <li key={`${b.label} ${i}`}><span>Bonus: {b.label.toLowerCase()}</span><span>+{b.points}</span></li>)}
           <li className="total"><span>Total: each loser pays RM{(chartSen(r.score.points) / 100).toFixed(2)}</span><span>{r.score.points}</span></li>
         </ul>
       )}
@@ -66,6 +72,7 @@ export function ChessRulesPanel() {
       </table>
       <p>Put all 22 tiles into sets, pairs or generals worth at least 22 points. Chow only from the player before you. Generals can&apos;t be thrown, and a kong draws no extra tile. The round ends when 5 tiles are left.</p>
       <p>Bonuses once you have 22: winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu (all inside) +12, only three colours in the whole hand +12.</p>
+      <p>After a win the last tile is turned over. Each of the winner&apos;s sets of that piece pays extra: one piece in 4 colours +4, four the same +6 inside or +4 outside. Not for generals.</p>
     </details>
   );
 }

@@ -9,7 +9,7 @@
 import { makeRng, shuffle } from '../engine/rng';
 import { chartPayout, sidePayout } from './money';
 import { CHESS_RULES, ChessRules, HAND } from './rules';
-import { Meld, Score, scoreWin, SidePoints, sidePoints } from './scoring';
+import { Meld, Score, scoreWin, SidePoints, sidePoints, WinInput } from './scoring';
 import { setsWith } from './sets';
 import { counts, format, fullSet, isGeneral, Kind, name } from './tiles';
 
@@ -50,6 +50,8 @@ export interface RoundResult {
   /** Who threw the winning tile (no extra payment; for display). */
   from?: number;
   score?: Score;
+  /** The last tile, turned over after a win for its bonus. */
+  lastTile?: Kind;
   side: SidePoints[];
   chart: number[];
   sidePay: number[];
@@ -199,7 +201,7 @@ export function applyActionInPlace(s: ChessState, a: Action): void {
     return;
   }
   const pl = s.players[a.player];
-  if (a.type === 'selfWin') return end(s, a.player, availableWin(s, a.player)!);
+  if (a.type === 'selfWin') return end(s, a.player, { hand: pl.hand, melds: pl.melds });
   if (a.type === 'addKong') {
     take(pl.hand, [a.tile]);
     const m = pl.melds.find((x) => x.type === 'three' && x.tiles[0] === a.tile)!;
@@ -269,8 +271,7 @@ function resolveClaims(s: ChessState) {
   s.players[from].discardAt.pop();
   const pl = s.players[a.player];
   if (a.type === 'win') {
-    const score = scoreWin({ hand: pl.hand, melds: pl.melds, discard: tile }, s.rules)!;
-    return end(s, a.player, score, from);
+    return end(s, a.player, { hand: pl.hand, melds: pl.melds, discard: tile }, from);
   }
   const mine = a.type === 'pong' ? [tile, tile] : a.type === 'claimKong' ? [tile, tile, tile] : a.type === 'chow' ? a.tiles : [];
   take(pl.hand, mine);
@@ -285,8 +286,11 @@ function resolveClaims(s: ChessState) {
   s.lastDrawn = null;
 }
 
-function end(s: ChessState, winner?: number, score?: Score, from?: number) {
-  const tile = from === undefined ? undefined : s.pending!.tile;
+function end(s: ChessState, winner?: number, win?: WinInput, from?: number) {
+  const tile = win?.discard;
+  // There is always one: the last few tiles are never drawn.
+  const lastTile = win && s.wall[s.wall.length - 1];
+  const score = win && scoreWin({ ...win, lastTile }, s.rules)!;
   const side = s.players.map((pl, p) => sidePoints(pl.hand, pl.melds, p === winner ? tile : undefined));
   if (tile !== undefined) {
     s.players[winner!].hand.push(tile);
@@ -297,7 +301,7 @@ function end(s: ChessState, winner?: number, score?: Score, from?: number) {
   s.phase = 'ended';
   s.pending = null;
   s.result = {
-    type: winner === undefined ? 'draw' : 'win', winner, from, score, side, chart, sidePay,
+    type: winner === undefined ? 'draw' : 'win', winner, from, score, lastTile, side, chart, sidePay,
     total: chart.map((x, p) => x + sidePay[p]), nextDealer: next(s.dealer),
   };
   s.events.push({ e: 'end', result: s.result });

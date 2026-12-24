@@ -41,9 +41,11 @@ export interface SplitOptions {
   point: number;
   /** Only pairs, threes, fours and single generals (for a pong hu). */
   sameOnly?: boolean;
+  /** Extra points for full sets of one piece (the last tile's). */
+  lucky?: { piece: number; mixed4: number; four: number };
 }
 
-function buildTable(general: boolean, o: SplitOptions): Table {
+function buildTable(general: boolean, o: SplitOptions, extra?: SplitOptions['lucky']): Table {
   const parts: Part[] = [];
   const add = (type: Part['type'], colours: number[]) => parts.push({ type, colours, take: colours.reduce((a, c) => a + STEP[c], 0) });
   for (let c = 0; c < COLOURS; c++) {
@@ -62,7 +64,8 @@ function buildTable(general: boolean, o: SplitOptions): Table {
     value[i] = IMPOSSIBLE;
     for (const p of parts) {
       if ([0, 1, 2, 3].some((c) => p.colours.filter((x) => x === c).length > n[c])) continue;
-      const v = value[i - p.take] + (p.type === 'loose' ? o.loose : setPoints(p.type, general, false) * o.point);
+      const v = value[i - p.take] + (p.type === 'loose' ? o.loose
+        : (setPoints(p.type, general, false) + (extra && (p.type === 'mixed4' || p.type === 'four') ? extra[p.type] : 0)) * o.point);
       if (v > value[i]) { value[i] = v; choice[i] = p; }
     }
   }
@@ -79,6 +82,8 @@ export interface Splitter {
 export function makeSplitter(o: SplitOptions): Splitter {
   const G = buildTable(true, o);
   const N = buildTable(false, o);
+  const L = o.lucky && buildTable(false, o, o.lucky);
+  const of = (piece: number) => (piece === GENERAL ? G : L && piece === o.lucky!.piece ? L : N);
   const at = (n: ArrayLike<number>, piece: number) => {
     const b = piece * 4;
     return n[b] + 5 * n[b + 1] + 25 * n[b + 2] + 125 * n[b + 3];
@@ -86,28 +91,28 @@ export function makeSplitter(o: SplitOptions): Splitter {
 
   /** Best for three pieces that can form lines; `lines` is how many of each colour, coded like the counts. */
   const group = (n: ArrayLike<number>, first: number): { value: number; lines: number } => {
-    const A = first === GENERAL ? G : N;
+    const [A, B, C] = [of(first), of(first + 1), of(first + 2)];
     const a = at(n, first), b = at(n, first + 1), c = at(n, first + 2);
-    let value = A.value[a] + N.value[b] + N.value[c];
+    let value = A.value[a] + B.value[b] + C.value[c];
     let lines = 0;
     if (o.sameOnly) return { value, lines };
     const lim = [0, 1, 2, 3].map((x) => Math.min(n[first * 4 + x], n[first * 4 + 4 + x], n[first * 4 + 8 + x]));
     for (let w = 0; w <= lim[0]; w++) for (let x = 0; x <= lim[1]; x++) for (let y = 0; y <= lim[2]; y++) for (let z = 0; z <= lim[3]; z++) {
       const off = w + 5 * x + 25 * y + 125 * z;
       if (!off) continue;
-      const v = (w + x + y + z) * o.point + A.value[a - off] + N.value[b - off] + N.value[c - off];
+      const v = (w + x + y + z) * o.point + A.value[a - off] + B.value[b - off] + C.value[c - off];
       if (v > value) { value = v; lines = off; }
     }
     return { value, lines };
   };
 
   return {
-    value: (n) => group(n, 0).value + group(n, 3).value + N.value[at(n, 6)],
+    value: (n) => group(n, 0).value + group(n, 3).value + of(6).value[at(n, 6)],
     split(n) {
       const sets: TileSet[] = [];
       const loose: Kind[] = [];
       const walk = (piece: number, i: number) => {
-        const t = piece === GENERAL ? G : N;
+        const t = of(piece);
         while (i > 0) {
           const p = t.choice[i];
           if (!p) throw new Error('No split');

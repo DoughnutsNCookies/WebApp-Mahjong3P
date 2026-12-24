@@ -93,6 +93,30 @@ describe('chess scoring', () => {
     expect(score('Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Gr Ag Ag Eg Eg Sw Sw Ar Ar Er Er')).toBeNull();
   });
 
+  it('the last tile pays extra for full sets of its piece', () => {
+    const last = (hand: string, tile: string, melds: Meld[] = [], discard?: Kind) =>
+      scoreWin({ hand: parse(hand), melds, discard, lastTile: parse(tile)[0] })!.bonuses.filter((b) => b.label.startsWith('Last tile')).map((b) => b.points);
+    const twice = 'Sr Sr Sy Sy Sg Sg Sw Sw Cr Cr Cr Cr Hy Hy Hy Hy Gr Gy Ar Ar Er Er';
+    expect(last(twice, 'Sr')).toEqual([4, 4]); // two sets of the soldier in four colours
+    expect(last(twice, 'Cg')).toEqual([6]); // four red cars inside; the last car is another colour
+    expect(last(twice, 'Pg')).toEqual([]);
+    const shown = [meld('four', 'Cr Cr Cr Cr')];
+    const rest = twice.replace('Cr Cr Cr Cr ', '');
+    expect(last(rest, 'Cg', shown)).toEqual([4]); // the same four outside
+    expect(last(rest, 'Cg', [meld('three', 'Cr Cr Cr')], Cr)).toEqual([4]);
+    // Four generals never pay, whatever comes up.
+    const generals = 'Gr Gy Gg Gw Cr Cr Cr Cr Hy Hy Hy Hy Ar Ar Er Er Sr Sr Sy Sy Pg Pg';
+    expect(last(generals, 'Gr')).toEqual([]);
+  });
+
+  it('the last tile never rescues a hand under 22', () => {
+    const hand = parse('Sr Sy Sg Sw Cr Cr Cr Cr Hy Hy Hy Gr Gy Pg Pg Er Er Ar Ar Ag Ag Hw');
+    hand[21] = parse('Hy')[0]; // 4 + 8 + 8 + 2 = 22
+    expect(scoreWin({ hand, melds: [], lastTile: parse('Sr')[0] })!.points).toBe(22 + 2 + 4);
+    const less = parse('Sr Sy Sg Sw Cr Cr Cr Cr Hy Hy Hy Gr Pg Pg Er Er Ar Ar Ag Ag Hw Hw'); // 4 + 8 + 3 + 1
+    expect(scoreWin({ hand: less, melds: [], lastTile: parse('Sr')[0] })).toBeNull();
+  });
+
   it('agrees with a brute-force search on thousands of random hands', () => {
     // Every set by the rules, written out separately from the tables in sets.ts.
     const sets: { need: [Kind, number][]; low: Kind; points: number }[] = [];
@@ -234,6 +258,7 @@ describe('chess round', () => {
       expect(r.nextDealer).toBe((i + 1) % 3);
       if (r.type === 'win') {
         wins++;
+        expect(r.lastTile).toBe(s.wall[s.wall.length - 1]);
         expect(r.score!.points % 2).toBe(0);
         expect(r.score!.base).toBeGreaterThanOrEqual(22);
         expect(r.score!.sets.flatMap((x) => x.tiles)).toHaveLength(22);
