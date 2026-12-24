@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { JOKER } from '../engine';
+import { ChessGame } from './chess/ChessGame';
+import { ChessTile, TileStyle } from './chess/ChessTile';
+import { useChess } from './chess/useChess';
 import { Game } from './Game';
 import { Hands } from './Hands';
 import { levelName } from './format';
@@ -13,6 +16,8 @@ import { SettingsPanel } from './SettingsPanel';
 import { useLook } from './look';
 import { Tile } from './Tile';
 import { useMatch } from './useMatch';
+
+const CHESS_NAMES = ['You', 'Bot 1', 'Bot 2'];
 
 type Tab = 'home' | 'play' | 'hands' | 'settings' | 'online';
 const TABS: [Tab, string][] = [['play', 'Quick play'], ['hands', 'History'], ['settings', 'Settings']];
@@ -37,6 +42,9 @@ export function App() {
     setTabState(t);
     try { sessionStorage.setItem(TAB_KEY, t); } catch { /* private browsing: fine */ }
   };
+  const chess = m.settings.game === 'chess';
+  const c = useChess(m.settings, chess && tab === 'play');
+  const current = chess ? c : m;
   const [reviewing, setReviewing] = useState(false);
   const levels = m.settings.levels.map(levelName);
   const names = ['You', `Bot 1 · ${levels[0]}`, `Bot 2 · ${levels[1]}`];
@@ -47,8 +55,8 @@ export function App() {
         <span className="lanterns" aria-hidden="true"><span className="lantern">福</span><span className="lantern">發</span></span>
         <h1>
           <button type="button" className="home" aria-label="Main menu" aria-current={tab === 'home' ? 'page' : undefined} onClick={() => setTab('home')}>
-            <span className="home-mark" aria-hidden="true"><Tile kind={JOKER} /></span>
-            <span className="home-title">3P Mahjong</span>
+            <span className="home-mark" aria-hidden="true">{chess ? <ChessTile kind={0} /> : <Tile kind={JOKER} />}</span>
+            <span className="home-title">{chess ? 'Chess Mahjong' : '3P Mahjong'}</span>
           </button>
         </h1>
         {TABS.map(([t, text]) => (
@@ -56,19 +64,25 @@ export function App() {
             {text}
           </button>
         ))}
-        <Money value={m.liveTally[0]} title="Your running tally" />
+        <Money key={m.settings.game} value={current.liveTally[0]} title="Your running tally" />
       </nav>
 
       <main>
         {tab === 'home' && (
           <Menu
-            inRound={!!m.game && m.game.phase !== 'ended' && m.game.actions.length > 0}
-            rounds={m.match.rounds} tally={m.match.tally[0]}
+            kind={m.settings.game} onKind={(game) => m.setSettings({ ...m.settings, game })}
+            inRound={!!current.game && current.game.phase !== 'ended' && current.game.actions.length > 0}
+            rounds={current.match.rounds} tally={current.match.tally[0]}
             onPlay={() => setTab('play')} onFriends={() => setTab('online')} onHistory={() => setTab('hands')} onSettings={() => setTab('settings')}
           />
         )}
-        {tab === 'play' && !m.game && <p className="muted">Shuffling…</p>}
-        {tab === 'play' && m.game && !reviewing && (
+        {tab === 'play' && chess && (
+          <TileStyle value={m.settings.chessTiles}>
+            <ChessGame game={c.game} names={CHESS_NAMES} tally={c.liveTally} settings={m.settings} onAct={c.act} onNext={c.nextRound} />
+          </TileStyle>
+        )}
+        {tab === 'play' && !chess && !m.game && <p className="muted">Shuffling…</p>}
+        {tab === 'play' && !chess && m.game && !reviewing && (
           <Game
             game={m.game} names={names} levels={levels} tally={m.liveTally} settings={m.settings}
             onAct={m.act}
@@ -76,7 +90,7 @@ export function App() {
             onReview={() => setReviewing(true)}
           />
         )}
-        {tab === 'play' && m.game && reviewing && (
+        {tab === 'play' && !chess && m.game && reviewing && (
           <Review
             seed={m.game.seed} dealer={m.game.dealer} actions={m.game.actions} unitSen={m.game.rules.unitSen} names={names}
             onClose={() => setReviewing(false)}
@@ -88,13 +102,15 @@ export function App() {
           <SettingsPanel
             settings={m.settings} onChange={m.setSettings}
             tally={m.match.tally} rounds={m.match.rounds} onResetTally={m.resetTally}
+            chessTally={c.match.tally} chessRounds={c.match.rounds} onResetChessTally={c.resetTally}
             aiStatus={m.aiStatus} aiError={m.aiError}
           />
         )}
       </main>
 
       <footer className="foot muted">
-        House rules: dots only, jokers (fei), 5-fan minimum, 10-fan cap. Stake RM{(m.settings.unitSen / 100).toFixed(2)} per fan.
+        {chess ? 'House rules: Sabah chess mahjong, 112 tiles, 22-point minimum, side points RM0.20 each.'
+          : `House rules: dots only, jokers (fei), 5-fan minimum, 10-fan cap. Stake RM${(m.settings.unitSen / 100).toFixed(2)} per fan.`}
       </footer>
     </div>
   );

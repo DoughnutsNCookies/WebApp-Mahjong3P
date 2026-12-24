@@ -2,6 +2,7 @@
 // (as seed + actions, so it resumes exactly after a refresh) and the saved hand logs.
 
 import type { BotLevel } from '../bots';
+import type { Action as ChessAction } from '../chess';
 import type { Action } from '../engine';
 
 export type Speed = 'slow' | 'normal' | 'fast';
@@ -9,6 +10,11 @@ export type Theme = 'ink' | 'macau';
 export type Night = 'off' | 'on' | 'auto';
 export type Effects = 'full' | 'calm';
 export type Music = 'off' | 'chill' | 'teahouse' | 'upbeat';
+
+/** Which game Quick play opens: the 3-player dots game, or the Sabah chess game. */
+export type GameKind = 'dots' | 'chess';
+/** The chess game's tiles: chess pieces, or the normal mahjong tiles standing in for them. */
+export type ChessTiles = 'chess' | 'mahjong';
 
 /** Who sits in a bot seat: a rule-based bot, or the trained AI (src/ai/web.ts). */
 export type Opponent = BotLevel | 'ai';
@@ -27,10 +33,13 @@ export interface Settings {
   effects: Effects;
   sound: boolean;
   music: Music;
+  game: GameKind;
+  chessTiles: ChessTiles;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   unitSen: 20, levels: ['normal', 'normal'], speed: 'normal', name: '', theme: 'ink', night: 'auto', effects: 'full', sound: false, music: 'off',
+  game: 'dots', chessTiles: 'chess',
 };
 
 export interface MatchState {
@@ -65,7 +74,7 @@ export interface SavedRound {
   summary: { type: 'win' | 'draw'; winner?: number; fan?: number; myTotal: number };
 }
 
-const KEYS = { settings: 'mj3p.v1.settings', match: 'mj3p.v1.match', current: 'mj3p.v1.current', logs: 'mj3p.v1.logs' };
+const KEYS = { settings: 'mj3p.v1.settings', match: 'mj3p.v1.match', current: 'mj3p.v1.current', logs: 'mj3p.v1.logs', chessMatch: 'mj3p.v1.chess.match', chessCurrent: 'mj3p.v1.chess.current' };
 const MAX_LOGS = 300;
 
 function read<T>(key: string, fallback: T): T {
@@ -96,6 +105,11 @@ export const loadMatch = () => read<MatchState>(KEYS.match, NEW_MATCH);
 export const saveMatch = (m: MatchState) => write(KEYS.match, m);
 export const loadCurrent = () => read<CurrentRound | null>(KEYS.current, null);
 export const saveCurrent = (c: CurrentRound | null) => write(KEYS.current, c);
+export interface ChessRound { seed: number; dealer: number; actions: ChessAction[] }
+export const loadChessMatch = () => ({ ...read<MatchState>(KEYS.chessMatch, NEW_MATCH) });
+export const saveChessMatch = (m: MatchState) => write(KEYS.chessMatch, m);
+export const loadChessCurrent = () => read<ChessRound | null>(KEYS.chessCurrent, null);
+export const saveChessCurrent = (c: ChessRound) => write(KEYS.chessCurrent, c);
 export const loadLogs = () => read<SavedRound[]>(KEYS.logs, []);
 
 export function addLog(r: SavedRound) {

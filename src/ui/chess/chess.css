@@ -1,0 +1,32 @@
+/* The chess game: 22 tiles make two rows of 11, and the pieces are coloured tiles. The rest is globals.css. */
+.chess { --hand-w: min(48px, calc((min(100vw, 900px) - 42px - 10 * var(--hand-gap)) / 11.4)); }
+.chess .hand-row { flex-wrap: wrap; row-gap: 8px; max-width: calc(11.4 * var(--hand-w) + 10 * var(--hand-gap) + 1px); }
+.chess .hand-row.grouped { max-width: none; column-gap: 9px; }
+.hand-set { display: inline-flex; gap: 1px; }
+.hand-set.loose .tile:not(.selected) { border-style: dashed; }
+.chess .chip { white-space: nowrap; }
+.chess .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.chess .btn.hinted { outline: 3px solid var(--gold); outline-offset: 2px; }
+.chess-sets li { align-items: center; gap: 8px; }
+.chess-sets li > .muted { flex: 1; }
+
+/* More specific than the themes' own tile backgrounds. */
+html .tile.piece { background: var(--piece); color: var(--piece-ink); border-color: var(--piece-edge); }
+.tile.piece-red { --piece: #b52a2f; --piece-ink: #fff6e6; --piece-edge: #7e1a1e; }
+.tile.piece-yellow { --piece: #f0c040; --piece-ink: #2b2208; --piece-edge: #a47c14; }
+.tile.piece-green { --piece: #23724c; --piece-ink: #f4fbef; --piece-edge: #124630; }
+.tile.piece-white { --piece: #fffdf7; --piece-ink: #1f1d1a; --piece-edge: #a89d85; }
+.tile.piece.hand .main { font-size: calc(var(--hand-w) * 0.66); }
+.tile.piece.small .main { font-size: calc(var(--small-w) * 0.66); }
+
+.stick { fill: #2f6b3c; }
+.stick-red { fill: #b3262c; }
+.wan { display: flex; flex-direction: column; align-items: center; line-height: 1.02; font-size: calc(var(--small-w) * 0.5); }
+.tile.hand .wan { font-size: calc(var(--hand-w) * 0.52); }
+.wan b:first-child { color: #24477a; }
+.wan b:last-child { color: #a3242a; }
+
+/* Which game the menu's buttons are for. */
+.game-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; max-width: 360px; margin: 0 0 14px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--panel-ink); }
+.game-pick button { min-height: 46px; border: 0; border-radius: 9px; background: none; color: inherit; font-weight: 600; cursor: pointer; }
+.game-pick button[aria-pressed="true"] { background: var(--green-strong); color: #fff; }

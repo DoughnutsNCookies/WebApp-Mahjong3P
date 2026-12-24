@@ -34,12 +34,15 @@ function Field({ label, children, note }: { label: string; children: ReactNode; 
   );
 }
 
-export function SettingsPanel({ settings, onChange, tally, rounds, onResetTally, aiStatus, aiError }: {
+export function SettingsPanel({ settings, onChange, tally, rounds, onResetTally, chessTally, chessRounds, onResetChessTally, aiStatus, aiError }: {
   settings: Settings;
   onChange: (s: Settings) => void;
   tally: number[];
   rounds: number;
   onResetTally: () => void;
+  chessTally: number[];
+  chessRounds: number;
+  onResetChessTally: () => void;
   aiStatus: 'off' | 'loading' | 'ready' | 'failed';
   aiError: string | null;
 }) {
@@ -49,7 +52,7 @@ export function SettingsPanel({ settings, onChange, tally, rounds, onResetTally,
     if (Number.isFinite(sen) && sen > 0 && sen <= 100000) onChange({ ...settings, unitSen: sen });
     else setStake((settings.unitSen / 100).toFixed(2));
   };
-  const set = (key: 'speed' | 'theme' | 'night' | 'effects') => (e: ChangeEvent<HTMLSelectElement>) =>
+  const set = (key: 'speed' | 'theme' | 'night' | 'effects' | 'chessTiles') => (e: ChangeEvent<HTMLSelectElement>) =>
     onChange({ ...settings, [key]: e.target.value });
 
   return (
@@ -97,6 +100,12 @@ export function SettingsPanel({ settings, onChange, tally, rounds, onResetTally,
           <select value={settings.theme} onChange={set('theme')}>
             <option value="ink">Ink and seal 水墨: paper, brush calls, red seal</option>
             <option value="macau">Macau 澳門: felt, gold calls, coin shower</option>
+          </select>
+        </Field>
+        <Field label="Chess Mahjong tiles" note="Mahjong tiles: winds are the generals; 1-4 and 6-9 of each suit are the other pieces.">
+          <select value={settings.chessTiles} onChange={set('chessTiles')}>
+            <option value="chess">Chess pieces 將士象車馬包卒</option>
+            <option value="mahjong">Normal mahjong tiles</option>
           </select>
         </Field>
         <Field label="Night mode">
@@ -153,6 +162,13 @@ export function SettingsPanel({ settings, onChange, tally, rounds, onResetTally,
           <p>You {rmShort(tally[0])} · Bot 1 {rmShort(tally[1])} · Bot 2 {rmShort(tally[2])}</p>
           <button type="button" className="btn small quiet" onClick={() => { if (confirm('Reset the tally to zero?')) onResetTally(); }}>
             Reset tally
+          </button>
+        </div>
+        <div className="field span">
+          <span>Chess Mahjong tally ({chessRounds} round{chessRounds === 1 ? '' : 's'})</span>
+          <p>You {rmShort(chessTally[0])} · Bot 1 {rmShort(chessTally[1])} · Bot 2 {rmShort(chessTally[2])}</p>
+          <button type="button" className="btn small quiet" onClick={() => { if (confirm('Reset the Chess Mahjong tally to zero?')) onResetChessTally(); }}>
+            Reset Chess Mahjong tally
           </button>
         </div>
       </Group>

@@ -19,7 +19,7 @@ const LEVEL: Record<Big, 1 | 2 | 3> = { pong: 1, chow: 1, kong: 2, hu: 3, draw: 
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const BLOT = 'M131 14c38 2 58 30 86 40 30 11 38 52 22 80-14 25-6 54-38 66-33 12-60-6-92 2-34 9-70-6-82-38-11-30 6-48 2-76-4-30 22-54 52-62 18-5 32-13 50-12z';
 
-const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (cls: string, html = '') => Object.assign(document.createElement('div'), { className: cls, innerHTML: html });
 
 function shake(level: number) {
@@ -67,7 +67,8 @@ function countUp(node: HTMLElement, label: string, sen: number) {
   requestAnimationFrame(step);
 }
 
-function play(layer: HTMLElement, theme: Settings['theme'], kind: Big, who: string, won?: number) {
+/** Plays one big moment over the table (the chess game uses it too). */
+export function playMoment(layer: HTMLElement, theme: Settings['theme'], kind: Big, who: string, won?: number) {
   const gold = theme === 'macau';
   const level = LEVEL[kind];
   const [ch, word] = CHARS[kind];
@@ -135,10 +136,10 @@ export function FxLayer({ game, names, settings }: { game: GameState; names: str
       else if (big) playSound('thump', LEVEL[big]);
       if (big && visuals) {
         const won = big === 'hu' ? game.result?.total[h.player] : undefined;
-        play(layer.current!, settings.theme, big, short(h.player), won);
+        playMoment(layer.current!, settings.theme, big, short(h.player), won);
       }
     }
-    if (ended && game.result?.type === 'draw' && visuals) play(layer.current!, settings.theme, 'draw', 'The wall ran out');
+    if (ended && game.result?.type === 'draw' && visuals) playMoment(layer.current!, settings.theme, 'draw', 'The wall ran out');
   }, [game, names, settings.effects, settings.theme]);
 
   return <div className="fx-layer" ref={layer} aria-hidden="true" />;

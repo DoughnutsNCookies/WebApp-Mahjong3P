@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
+import { clickOrMovedOn, launch, movesIn } from './browser.mjs';
 
 const OUT = join(process.cwd(), 'out');
 const SHOTS = join(process.cwd(), '.ui-check');
@@ -36,7 +37,7 @@ const runs = [
 ];
 
 for (const run of runs) {
-  const browser = await run.browser.launch();
+  const browser = await launch(run.browser);
   const context = await browser.newContext(run.context);
   const page = await context.newPage();
   const errors = [];
@@ -68,11 +69,12 @@ for (const run of runs) {
   while (Date.now() < deadline) {
     if (await page.getByRole('dialog', { name: 'Round result' }).isVisible()) break;
 
+    const at = await movesIn(page, 'mj3p.v1.current');
     const prompt = page.getByRole('group', { name: 'Your choice' });
     if (await prompt.isVisible()) {
       const hu = prompt.getByRole('button', { name: /^Hu!|Opening Slam/ });
-      await ((await hu.count()) ? hu.first() : prompt.getByRole('button', { name: 'Pass' })).click();
-      moves++;
+      const answer = (await hu.count()) ? hu.first() : prompt.getByRole('button', { name: 'Pass' });
+      if (await clickOrMovedOn(page, answer, 'mj3p.v1.current', at)) moves++;
       continue;
     }
 

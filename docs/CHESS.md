@@ -1,7 +1,9 @@
 # The Sabah chess game (象棋麻将, Four Colour tiles)
 
 The second game on mahjong.schuahsolutions.com. Rules from Sean and the family's points sheet (2026-12-24).
-Code: `src/chess/`. Tests: `tests/chess.test.ts`. Simulator: `npx tsx scripts/chess-sim.ts`.
+Code: `src/chess/` (rules, bots), `src/ui/chess/` (screens). Tests: `tests/chess.test.ts`, and in a browser
+`node scripts/chess-check.mjs` after a build. Simulator: `npx tsx scripts/chess-sim.ts`.
+Not built yet: online rooms, saved hands and review, a trained AI (AI seats play as Normal).
 
 **Tiles:** 7 pieces (general, advisor, elephant, car, horse, cannon, soldier) x 4 colours x 4 copies = 112. With a
 normal mahjong set: the winds are the generals; 1-4 and 6-9 of each suit are the other six pieces.

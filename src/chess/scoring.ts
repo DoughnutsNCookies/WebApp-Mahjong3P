@@ -57,7 +57,7 @@ export function scoreWin(w: WinInput, rules: ChessRules = CHESS_RULES): Score | 
         ? { label: 'Kang kang hu', points: rules.bonus.kangHu }
         : { label: 'Pong pong hu', points: rules.bonus.pongHu });
     }
-    if (threeColours) bonuses.push({ label: 'Three colours', points: rules.bonus.threeColours });
+    if (threeColours) bonuses.push({ label: 'Only three colours', points: rules.bonus.threeColours });
     const points = base + bonuses.reduce((a, b) => a + b.points, 0);
     if (!best || points > best.points) best = { points, base, sets, bonuses };
   };

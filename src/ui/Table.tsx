@@ -39,7 +39,7 @@ interface Props {
 }
 
 /** A labelled strip of tiles, separated from the one above by a thin line. */
-function Zone({ label, children }: { label: string; children: ReactNode }) {
+export function Zone({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="zone">
       <span className="zone-label">{label}</span>
@@ -127,7 +127,7 @@ export function Seal() {
   return <span className="seal" role="img" aria-label="Hu! Winner">胡</span>;
 }
 
-function Thinking() {
+export function Thinking() {
   return <span className="thinking" role="status" aria-label="thinking"><i /><i /><i /></span>;
 }
 

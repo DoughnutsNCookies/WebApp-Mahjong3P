@@ -18,6 +18,7 @@ const tiltNeedsPermission = () =>
   typeof DeviceOrientationEvent !== 'undefined' && typeof (DeviceOrientationEvent as unknown as IOSOrientation).requestPermission === 'function';
 import { rmShort } from './format';
 import { MULTIPLAYER_LIVE } from './online/useRoom';
+import type { GameKind } from './storage';
 
 const SPACING = 6; // px between layers (fewer layers = smoother on phones; 6px still reads as solid)
 
@@ -55,7 +56,10 @@ function Tile3D({ char, tone, ivory, green, style }: { char: string; tone: 'fei'
   );
 }
 
-export function Menu({ inRound, rounds, tally, onPlay, onFriends, onHistory, onSettings }: {
+export function Menu({ kind, onKind, inRound, rounds, tally, onPlay, onFriends, onHistory, onSettings }: {
+  /** Which game the buttons are for. */
+  kind: GameKind;
+  onKind: (k: GameKind) => void;
   /** A round is under way: the first button continues it. */
   inRound: boolean;
   rounds: number;
@@ -168,21 +172,26 @@ export function Menu({ inRound, rounds, tally, onPlay, onFriends, onHistory, onS
       <div className="menu-stage" ref={stage} aria-hidden="true">
         <div className="menu-floor" />
         <div className="menu-scene">
-          <Tile3D char="中" tone="red" ivory={9} green={7} style={{ '--tx': '-66%', '--ty': '-26%', '--tz': '-300px', '--rot': '-14deg', '--bob': '7s' } as CSSProperties} />
-          <Tile3D char="發" tone="green" ivory={9} green={7} style={{ '--tx': '68%', '--ty': '24%', '--tz': '-230px', '--rot': '12deg', '--bob': '8.5s' } as CSSProperties} />
-          <Tile3D char="飛" tone="fei" ivory={15} green={11} style={{ '--tx': '0%', '--ty': '0%', '--tz': '0px', '--rot': '-3deg', '--bob': '6s' } as CSSProperties} />
+          <Tile3D char={kind === 'chess' ? '車' : '中'} tone="red" ivory={9} green={7} style={{ '--tx': '-66%', '--ty': '-26%', '--tz': '-300px', '--rot': '-14deg', '--bob': '7s' } as CSSProperties} />
+          <Tile3D char={kind === 'chess' ? '象' : '發'} tone="green" ivory={9} green={7} style={{ '--tx': '68%', '--ty': '24%', '--tz': '-230px', '--rot': '12deg', '--bob': '8.5s' } as CSSProperties} />
+          <Tile3D char={kind === 'chess' ? '將' : '飛'} tone="fei" ivory={15} green={11} style={{ '--tx': '0%', '--ty': '0%', '--tz': '0px', '--rot': '-3deg', '--bob': '6s' } as CSSProperties} />
         </div>
       </div>
 
       <div className="menu-front">
-        <h2 className="menu-title">3P Mahjong</h2>
-        <p className="menu-sub">Malaysian three-player mahjong · 三人麻將</p>
+        <h2 className="menu-title">{kind === 'chess' ? 'Chess Mahjong' : '3P Mahjong'}</h2>
+        <p className="menu-sub">{kind === 'chess' ? 'Sabah chess-piece mahjong · 象棋麻將' : 'Malaysian three-player mahjong · 三人麻將'}</p>
+        <div className="game-pick" role="group" aria-label="Choose a game">
+          <button type="button" aria-pressed={kind === 'dots'} onClick={() => onKind('dots')}>3P Mahjong</button>
+          <button type="button" aria-pressed={kind === 'chess'} onClick={() => onKind('chess')}>Chess Mahjong</button>
+        </div>
         <div className="menu-buttons">
           <button type="button" className="btn primary cta" onClick={onPlay}>{inRound ? 'Continue round' : 'Quick play'}</button>
-          {(MULTIPLAYER_LIVE || new URLSearchParams(location.search).has('server')) && (
+          {/* Rooms and saved hands are only for the dots game so far. */}
+          {kind === 'dots' && (MULTIPLAYER_LIVE || new URLSearchParams(location.search).has('server')) && (
             <button type="button" className="btn" onClick={onFriends}>Play with friends</button>
           )}
-          <button type="button" className="btn" onClick={onHistory}>History</button>
+          {kind === 'dots' && <button type="button" className="btn" onClick={onHistory}>History</button>}
           <button type="button" className="btn" onClick={onSettings}>Settings</button>
         </div>
         {askTilt && <button type="button" className="btn small quiet tilt-btn" onClick={enableTilt}>Tilt to look around</button>}
