@@ -55,23 +55,25 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
 
   // Your own layout lasts for the round; a new round starts sorted again.
   const shown: Mode = mode === 'mine' && mine.seed !== seed ? 'piece' : mode;
-  const groups = useMemo((): Groups => {
-    if (shown === 'mine') return reconcile(mine.groups, hand);
+  // `waiting`: the last group is just the drawn (or winning) tile, not placed anywhere yet.
+  const { groups, waiting } = useMemo((): { groups: Groups; waiting: boolean } => {
+    if (shown === 'mine') return reconcile(mine.groups, hand, apart);
     if (shown === 'sets') {
       const a = arrange(hand);
-      return [...a.sets, ...a.loose.map((t) => [t])];
+      return { groups: [...a.sets, ...a.loose.map((t) => [t])], waiting: false };
     }
     const rest = hand.slice();
     if (apart !== null) rest.splice(rest.lastIndexOf(apart), 1);
     const pieces = Array.from({ length: PIECES }, (_, p) => rest.filter((t) => pieceOf(t) === p)).filter((g) => g.length);
-    return apart === null ? pieces : [...pieces, [apart]];
+    return apart === null ? { groups: pieces, waiting: false } : { groups: [...pieces, [apart]], waiting: true };
   }, [shown, mine, hand, apart]);
 
-  /** The group that is just the drawn (or winning) tile, when sorted by piece. */
-  const isApart = (g: number) => shown === 'piece' && apart !== null && g === groups.length - 1;
+  const isApart = (g: number) => waiting && g === groups.length - 1;
+  /** Your layout without the waiting tile, so that one still finds its own group later. */
+  const placed = waiting ? groups.slice(0, -1) : groups;
   const throwPicked = (tile: Kind, at: Spot) => {
     // The very tile you tapped goes, not another copy of it from one of your groups.
-    if (shown === 'mine') setMine({ seed, groups: removeAt(groups, at) });
+    if (shown === 'mine') setMine({ seed, groups: removeAt(placed, at) });
     setPicked(null);
     onThrow(tile);
   };
@@ -117,7 +119,7 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
       if (tile === undefined) { press.current = null; return; }
       row.current!.setPointerCapture(e.pointerId); // from here on the hand gets every move, wherever the finger goes
       // The layout is yours from the first drag, so a bot's move can't rearrange it under your finger.
-      setMine({ seed, groups });
+      setMine({ seed, groups: placed });
       setMode('mine');
       setPicked(null);
       onSelect(null);
@@ -136,7 +138,10 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
     justDragged.current = true; // the click that follows a drag isn't a tap
     // If the tile has gone meanwhile (it can't on your turn, but be safe) there is nothing to move.
     if (!cancelled && now.drop && groups[now.from.group]?.[now.from.index] === now.tile) {
-      setMine({ seed, groups: moveTile(groups, now.from, now.drop) });
+      // Moving the waiting tile, or putting something with it, places it; otherwise it goes on waiting.
+      const { from, drop } = now;
+      const settles = isApart(from.group) || (drop.to === 'group' && isApart(drop.group));
+      setMine({ seed, groups: moveTile(settles ? groups : placed, from, settles || drop.to === 'group' ? drop : { to: 'new', at: Math.min(drop.at, placed.length) }) });
     }
     setDrag(null);
   };

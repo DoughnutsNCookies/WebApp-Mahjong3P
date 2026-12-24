@@ -72,6 +72,7 @@ for (const run of [
   let moves = 0;
   let lost = 0; // hints that were gone before they could be read (a bot moved)
   let refreshed = false;
+  let mine = false; // the hand is in our own layout
   const result = page.getByRole('dialog', { name: 'Round result' });
   const deadline = Date.now() + 240_000;
   while (Date.now() < deadline && !(await result.isVisible())) {
@@ -120,7 +121,17 @@ for (const run of [
       await page.waitForTimeout(50);
       if (await page.locator('.drag-ghost').count()) fail('a flick left a tile in mid-drag');
       await fits('rearranged hand');
+      // Your own layout from the sorted hand: later draws must join their piece, not pile up as single tiles.
       await page.getByRole('button', { name: 'Sort by piece' }).click();
+      const second = page.locator('.hand-row > .hand-set').first().locator('[data-at]');
+      if (await second.count() > 1) await drag(second.last(), () => second.first().boundingBox());
+      else await drag(second.first(), async () => (await page.locator('.new-group').count()) ? page.locator('.new-group').boundingBox() : null);
+      mine = true;
+    }
+    if (mine && moves > 6) {
+      const sets = await page.locator('.hand-row > .hand-set:not(.drawn)').evaluateAll((gs) => gs.map((g) => [...g.querySelectorAll('.tile')].map((x) => x.className.match(/piece-/) ? x.textContent : null)));
+      const singles = sets.filter((s) => s.length === 1 && s[0]).map((s) => s[0]);
+      if (singles.some((s) => sets.filter((g) => g.length && g.every((x) => x === s)).length > 1)) fail(`a new tile didn't join its group: ${sets.map((s) => s.join('')).join(' ')}`);
     }
     if (!(await clickOrMovedOn(page, hintBtn, KEY, at))) continue;
     // Every call shows the set it would make.
@@ -150,8 +161,9 @@ for (const run of [
       continue;
     } else continue;
     moves++;
-    if (!refreshed && moves === 7) {
+    if (!refreshed && moves === 12) { // late enough to have drawn a few tiles into our own layout
       refreshed = true;
+      mine = false;
       await page.waitForTimeout(100);
       const throws = () => page.evaluate(() => JSON.parse(localStorage.getItem('mj3p.v1.chess.current')).actions.length);
       const before = await throws();

@@ -1,6 +1,6 @@
 // How your hand is laid out: groups of tiles you can drag about. Pure functions, no React.
 
-import { counts, isGeneral, Kind, setsWith } from '../../chess';
+import { counts, isGeneral, Kind, pieceOf, setsWith } from '../../chess';
 
 export type Groups = Kind[][];
 export interface Spot { group: number; index: number }
@@ -24,11 +24,30 @@ export function removeAt(groups: Groups, at: Spot): Groups {
   return groups.map((g, i) => (i === at.group ? g.filter((_, j) => j !== at.index) : g)).filter((g) => g.length);
 }
 
-/** Your layout brought up to date with the real hand: tiles that have gone drop out, new ones join at the end. */
-export function reconcile(groups: Groups, hand: Kind[]): Groups {
+/** Puts a new tile where it belongs: where it finishes a set, else with its own piece (an unfinished group first), else alone. */
+function join(groups: Groups, tile: Kind): Groups {
+  const same = (g: Kind[]) => g.every((t) => pieceOf(t) === pieceOf(tile));
+  const at = [
+    (g: Kind[]) => !isSet(g) && isSet([...g, tile]),
+    (g: Kind[]) => isSet([...g, tile]) && same(g),
+    (g: Kind[]) => same(g) && !isSet(g),
+    same,
+  ].map((fits) => groups.findIndex(fits)).find((i) => i >= 0);
+  if (at === undefined) return [...groups, [tile]];
+  return groups.map((g, i) => (i === at ? [...g, tile].sort((a, b) => a - b) : g));
+}
+
+/**
+ * Your layout brought up to date with the real hand: tiles that have gone drop out and new ones join their group. The
+ * tile you've just drawn (`apart`) waits in a group of its own at the end, unless you have already put it somewhere.
+ */
+export function reconcile(groups: Groups, hand: Kind[], apart: Kind | null = null): { groups: Groups; waiting: boolean } {
   const left = counts(hand);
   const kept = groups.map((g) => g.filter((t) => left[t] > 0 && left[t]-- > 0)).filter((g) => g.length);
-  return [...kept, ...left.flatMap((n, k) => Array.from({ length: n }, () => [k]))];
+  const waiting = apart !== null && left[apart] > 0;
+  if (waiting) left[apart]--;
+  const all = left.flatMap((n, k) => new Array<Kind>(n).fill(k)).reduce(join, kept);
+  return { groups: waiting ? [...all, [apart]] : all, waiting };
 }
 
 /** Whether these tiles are exactly one set, a pair, or a general. */
