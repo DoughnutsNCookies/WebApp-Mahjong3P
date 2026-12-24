@@ -3,13 +3,14 @@
 The second game on mahjong.schuahsolutions.com. Rules from Sean and the family's points sheet (2026-12-24).
 Code: `src/chess/` (rules, bots), `src/ui/chess/` (screens). Tests: `tests/chess.test.ts`, and in a browser
 `node scripts/chess-check.mjs` after a build. Simulator: `npx tsx scripts/chess-sim.ts`.
-Not built yet: online rooms, saved hands and review, a trained AI (AI seats play as Normal).
+Not built yet: online rooms, a trained AI (AI seats play as Normal).
 
 **Tiles:** 7 pieces (general, advisor, elephant, car, horse, cannon, soldier) x 4 colours x 4 copies = 112. With a
 normal mahjong set: the winds are the generals; 1-4 and 6-9 of each suit are the other six pieces.
 
 **Play:** 3 players hold 21 tiles and win on the 22nd. Chow only from the player before you, pong and kong from
-anyone, then throw a tile. No replacement tile after a kong. Generals can't be thrown. The dealer rotates every round.
+anyone, then throw a tile. No replacement tile after a kong. Generals can't be thrown. The dealer stays after winning; when
+someone else wins, the next player deals. (Assumed: the dealer also stays when nobody wins.)
 With 5 tiles left nobody draws any more: the last throw can still be won on, then the round ends without a winner.
 
 **Winning:** every tile is in a set, a pair or is a general, and the sets reach 22 points before any bonus.
@@ -27,7 +28,7 @@ A set finished by someone's discard is outside, also when it wins. Every set's p
 tile count is, so a 22-tile hand always scores even.
 
 **Bonuses** (added after reaching 22, and they add up): winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu +12 (instead of the +6), only
-three colours in the whole hand, generals included, +12.
+three colours in the whole hand, generals included, +12, no generals at all (not even in a line) +6.
 
 **Last tile:** after a win the winner turns over the last tile. Each of their sets of that same piece (any colour) adds
 points: one piece in four colours +4, four the same +6 inside or +4 outside. Two such sets pay twice. Like the bonuses, it
@@ -49,3 +50,13 @@ Example: 22 points, side points 3 (winner), 6 and 1: +1.80, +0.60, -2.40.
 - The last tile gives nothing for four generals (Sean said "normal tiles"), and it isn't a side point.
 - A colour can't be added later to a shown set of three colours.
 - With only generals left in hand, one may be thrown (nobody can take it).
+
+## Review
+
+`src/chess/review.ts` plays each of your choices to the end hundreds of times and compares the average money. The hidden
+tiles are dealt again at random each time (tested: the verdict doesn't depend on the real hidden hands), and all three
+seats then play as Normal bots. A move counts as a mistake from RM0.35 lost on average, a big one from RM0.90. It runs in
+background workers (`src/ui/chess/useReview.ts`), 2 to 5 seconds a round on this PC.
+
+Following its picks (a quicker version, 2026-12-24, 2,800 duplicate rounds) made RM0.25 a round more than the Normal bot,
++/- RM0.15. Saved rounds keep the rules they were played under, so they still replay after a rule changes.

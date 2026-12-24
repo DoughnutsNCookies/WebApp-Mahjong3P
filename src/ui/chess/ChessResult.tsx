@@ -10,7 +10,7 @@ export const SET_NAMES: Record<SetType, string> = {
   general: 'General', pair: 'Pair', three: 'Three the same', four: 'Four the same', mixed3: 'One piece, 3 colours', mixed4: 'One piece, 4 colours', line: 'Line',
 };
 
-export function ChessResult({ result: r, names, onNext }: { result: RoundResult; names: string[]; onNext: () => void }) {
+export function ChessResult({ result: r, names, onNext, onReview }: { result: RoundResult; names: string[]; onNext: () => void; onReview: () => void }) {
   const cell = (x: number) => (x ? rmShort(x) : '–');
   return (
     <div className="panel result" role="dialog" aria-label="Round result">
@@ -47,7 +47,10 @@ export function ChessResult({ result: r, names, onNext }: { result: RoundResult;
         </tbody>
       </table>
       <p className="note">Side points: 1 for every general, and 2 (outside) or 4 (inside) for four the same. Every two players settle the difference at RM0.20 a point.</p>
-      <div className="actions"><button type="button" className="btn primary cta" onClick={onNext}>Next round</button></div>
+      <div className="actions">
+        <button type="button" className="btn" onClick={onReview}>Review my play</button>
+        <button type="button" className="btn primary cta" onClick={onNext}>Next round</button>
+      </div>
     </div>
   );
 }
@@ -71,7 +74,7 @@ export function ChessRulesPanel() {
         </tbody>
       </table>
       <p>Put all 22 tiles into sets, pairs or generals worth at least 22 points. Chow only from the player before you. Generals can&apos;t be thrown, and a kong draws no extra tile. The round ends when 5 tiles are left.</p>
-      <p>Bonuses once you have 22: winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu (all inside) +12, only three colours in the whole hand +12.</p>
+      <p>Bonuses once you have 22: winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu (all inside) +12, only three colours in the whole hand +12, no generals at all +6.</p>
       <p>After a win the last tile is turned over. Each of the winner&apos;s sets of that piece pays extra: one piece in 4 colours +4, four the same +6 inside or +4 outside. Not for generals.</p>
     </details>
   );

@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { JOKER } from '../engine';
 import { ChessGame } from './chess/ChessGame';
+import { ChessHistory } from './chess/ChessHistory';
+import { ChessReview } from './chess/ChessReview';
 import { ChessTile, TileStyle } from './chess/ChessTile';
 import { useChess } from './chess/useChess';
 import { Game } from './Game';
@@ -70,7 +72,7 @@ export function App() {
       <main>
         {tab === 'home' && (
           <Menu
-            kind={m.settings.game} onKind={(game) => m.setSettings({ ...m.settings, game })}
+            kind={m.settings.game} onKind={(game) => { setReviewing(false); m.setSettings({ ...m.settings, game }); }}
             inRound={!!current.game && current.game.phase !== 'ended' && current.game.actions.length > 0}
             rounds={current.match.rounds} tally={current.match.tally[0]}
             onPlay={() => setTab('play')} onFriends={() => setTab('online')} onHistory={() => setTab('hands')} onSettings={() => setTab('settings')}
@@ -78,7 +80,14 @@ export function App() {
         )}
         {tab === 'play' && chess && (
           <TileStyle value={m.settings.chessTiles}>
-            <ChessGame game={c.game} names={CHESS_NAMES} tally={c.liveTally} settings={m.settings} onAct={c.act} onNext={c.nextRound} />
+            {reviewing && c.game.phase === 'ended'
+              ? <ChessReview round={c.game} names={CHESS_NAMES} onClose={() => setReviewing(false)} />
+              : (
+                <ChessGame
+                  game={c.game} names={CHESS_NAMES} tally={c.liveTally} settings={m.settings} onAct={c.act} onNext={c.nextRound}
+                  onReview={() => setReviewing(true)}
+                />
+              )}
           </TileStyle>
         )}
         {tab === 'play' && !chess && !m.game && <p className="muted">Shuffling…</p>}
@@ -97,7 +106,7 @@ export function App() {
           />
         )}
         {tab === 'online' && <Online settings={m.settings} onSettings={m.setSettings} onClose={() => setTab('home')} />}
-        {tab === 'hands' && <Hands />}
+        {tab === 'hands' && (chess ? <TileStyle value={m.settings.chessTiles}><ChessHistory names={CHESS_NAMES} /></TileStyle> : <Hands />)}
         {tab === 'settings' && (
           <SettingsPanel
             settings={m.settings} onChange={m.setSettings}

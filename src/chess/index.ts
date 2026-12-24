@@ -6,3 +6,4 @@ export * from './scoring';
 export * from './money';
 export * from './game';
 export * from './bots';
+export * from './review';

@@ -93,6 +93,16 @@ describe('chess scoring', () => {
     expect(score('Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Gr Ag Ag Eg Eg Sw Sw Ar Ar Er Er')).toBeNull();
   });
 
+  it('no generals at all is +6, once the hand has 22', () => {
+    const bare = 'Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Sg Sg Sg Ar Ar Er Er Sw Sw Aw Aw'; // 8 + 8 + 3 + 3
+    const s = score(bare)!;
+    expect([s.base, s.points]).toEqual([22, 42]);
+    expect(s.bonuses.map((b) => b.label)).toEqual(['Self-drawn 自摸', 'Kang kang hu', 'No generals']);
+    // One general, even inside a line that was shown, and it's gone.
+    expect(score('Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Sg Sg Sg Ar Ar Er Er Sw', [meld('line', 'Gw Aw Ew')])).toBeNull();
+    expect(score('Cr Cr Cr Cr Hy Hy Hy Hy Pg Pg Pg Pg Sg Sg Sg Ar Ar Er Er', [meld('line', 'Gw Aw Ew')])!.bonuses.map((b) => b.label)).not.toContain('No generals');
+  });
+
   it('the last tile pays extra for full sets of its piece', () => {
     const last = (hand: string, tile: string, melds: Meld[] = [], discard?: Kind) =>
       scoreWin({ hand: parse(hand), melds, discard, lastTile: parse(tile)[0] })!.bonuses.filter((b) => b.label.startsWith('Last tile')).map((b) => b.points);
@@ -230,7 +240,7 @@ describe('chess round', () => {
     };
     expect(at(6).phase).toBe('claim'); // one more tile can be drawn, so a pong is still on
     const end = at(5);
-    expect(end.result).toMatchObject({ type: 'draw', chart: [0, 0, 0], nextDealer: 1 });
+    expect(end.result).toMatchObject({ type: 'draw', chart: [0, 0, 0], nextDealer: 0 }); // nobody won: the dealer stays
     expect(end.wall.length - end.head).toBe(5);
     // A winning throw still counts.
     const s = table([`${filler} Sr Cr Cg Sw`, 'Hy Hy Hy Hy Pg Pg Pg Pg Aw Aw Aw Aw Er Er Gr Gy Ey Ey Sr Gg Gw', `${filler} Hr Pr Sw`]);
@@ -255,7 +265,7 @@ describe('chess round', () => {
       const r = s.result!;
       expect(s.wall.length - s.head).toBeGreaterThanOrEqual(5);
       expect(r.total.reduce((x, y) => x + y, 0)).toBe(0);
-      expect(r.nextDealer).toBe((i + 1) % 3);
+      expect(r.nextDealer).toBe(r.winner === undefined || r.winner === i % 3 ? i % 3 : (i + 1) % 3);
       if (r.type === 'win') {
         wins++;
         expect(r.lastTile).toBe(s.wall[s.wall.length - 1]);

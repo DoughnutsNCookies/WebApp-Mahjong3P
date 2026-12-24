@@ -180,6 +180,30 @@ for (const run of [
     if (saved.chess?.rounds !== 1) fail(`${saved.chess?.rounds} rounds counted instead of 1`);
     if (saved.chess?.tally.reduce((a, b) => a + b, 0) !== 0) fail('the tally does not balance');
     if (saved.dots || saved.dotsRound.seed !== 35 || saved.dotsRound.actions.length) fail('the dots game was touched');
+    // Review the round, then find it again in History.
+    const review = async (from) => {
+      const start = Date.now();
+      await page.getByRole('heading', { name: 'Review' }).waitFor();
+      await page.locator('.review .lead').filter({ hasNotText: 'Playing out' }).waitFor({ timeout: 90_000 }).catch(() => fail(`${from}: the review never finished`));
+      const marks = await page.locator('.review-track .mark').count();
+      if (!marks && !(await page.getByText('no decisions to make').count())) fail(`${from}: no decisions marked`);
+      if (marks) {
+        await page.locator('.review-track .mark').first().click({ force: true });
+        if (!(await page.locator('.review-item').first().isVisible())) fail(`${from}: a marker shows no verdict`);
+      }
+      await fits(from);
+      return `${marks} decisions in ${((Date.now() - start) / 1000).toFixed(1)} s`;
+    };
+    await page.getByRole('button', { name: 'Review my play' }).click();
+    console.log(`  ${run.name} review: ${await review('review')}`);
+    await shot('6-review');
+    await page.getByRole('slider', { name: 'Move through the hand' }).fill('0');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'History' }).click();
+    await shot('7-history');
+    await page.getByRole('button', { name: 'Review', exact: true }).first().click();
+    await review('review from History');
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Quick play' }).click();
     await page.getByRole('button', { name: 'Next round' }).click();
     await result.waitFor({ state: 'detached' });
     await page.getByText('Points and rules').click();

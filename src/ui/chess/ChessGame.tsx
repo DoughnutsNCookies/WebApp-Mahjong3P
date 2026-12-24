@@ -4,49 +4,16 @@
 
 import { ReactNode, RefObject, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Action, availableWin, botAction, ChessState, Kind, Meld, playerView, sameAction, setPoints, waitingFor, wallLeft,
+  Action, availableWin, botAction, ChessState, Kind, playerView, sameAction, wallLeft,
 } from '../../chess';
 import { playMoment, reducedMotion } from '../Fx';
-import { Money } from '../Money';
 import { playSound } from '../sound';
 import type { Settings } from '../storage';
-import { Seal, Thinking, Zone } from '../Table';
-import { TileBack } from '../Tile';
 import { arrange, ChessHand } from './ChessHand';
-import { ChessResult, ChessRulesPanel, SET_NAMES } from './ChessResult';
+import { ChessResult, ChessRulesPanel } from './ChessResult';
+import { ChessTable, MoveLabel, shownPoints, winningTile } from './ChessTable';
 import { ChessTile, tileName, TileStyle } from './ChessTile';
 import './chess.css';
-
-const shownPoints = (melds: Meld[]) => melds.reduce((a, m) => a + setPoints(m.type, false, true), 0);
-
-interface RiverTile { tile: Kind; takenBy?: number }
-
-/** Every throw in order, taken ones included, and which one is still up for grabs. */
-function riversOf(g: ChessState) {
-  const rivers: RiverTile[][] = [[], [], []];
-  let last: { player: number; index: number } | null = null;
-  for (const ev of g.events) {
-    if (ev.e === 'action' && ev.action.type === 'discard') {
-      const { player, tile } = ev.action;
-      last = { player, index: rivers[player].push({ tile }) - 1 };
-    } else if (ev.e === 'claim' && last) {
-      rivers[last.player][last.index].takenBy = ev.action.player;
-      last = null;
-    } else if (ev.e === 'end' && ev.result.from !== undefined && last) {
-      rivers[last.player][last.index].takenBy = ev.result.winner;
-      last = null;
-    }
-  }
-  return { rivers, newest: last };
-}
-
-function lastThrown(g: ChessState): Kind | null {
-  for (let i = g.actions.length - 1; i >= 0; i--) {
-    const a = g.actions[i];
-    if (a.type === 'discard') return a.tile;
-  }
-  return null;
-}
 
 type Call = 'pong' | 'kong' | 'chow';
 const callOf = (a: Action): Call | null =>
@@ -98,26 +65,14 @@ function useMoments(layer: RefObject<HTMLDivElement | null>, g: ChessState, name
   }, [layer, g, names, settings.effects, settings.theme]);
 }
 
-function Melds({ melds }: { melds: Meld[] }) {
-  if (!melds.length) return null;
-  return (
-    <Zone label="Sets shown">
-      {melds.map((m, i) => (
-        <span key={i} className="meld" title={`${SET_NAMES[m.type]}, points: ${setPoints(m.type, false, true)}`}>
-          {m.tiles.map((t, j) => <ChessTile key={j} kind={t} />)}
-        </span>
-      ))}
-    </Zone>
-  );
-}
-
-export function ChessGame({ game, names, tally, settings, onAct, onNext }: {
+export function ChessGame({ game, names, tally, settings, onAct, onNext, onReview }: {
   game: ChessState;
   names: string[];
   tally: number[];
   settings: Settings;
   onAct: (a: Action) => void;
   onNext: () => void;
+  onReview: () => void;
 }) {
   const style = useContext(TileStyle);
   const [selected, setSelected] = useState<Kind | null>(null);
@@ -128,13 +83,12 @@ export function ChessGame({ game, names, tally, settings, onAct, onNext }: {
   useMoments(layer, game, names, settings);
 
   const view = useMemo(() => playerView(game, 0), [game]);
-  const { rivers, newest } = useMemo(() => riversOf(game), [game]);
   const me = game.players[0];
   const mine = useMemo(() => arrange(me.hand), [me]);
   const win = useMemo(() => availableWin(game, 0), [game]);
   const ended = game.phase === 'ended';
   const r = game.result;
-  const winTile = !r || r.type === 'draw' ? null : r.from === undefined ? game.lastDrawn : lastThrown(game);
+  const winTile = winningTile(game);
 
   // Let the seal and the big win land before the result opens.
   useEffect(() => {
@@ -155,81 +109,25 @@ export function ChessGame({ game, names, tally, settings, onAct, onNext }: {
   // The tile just drawn (or won on) sits apart from the rest.
   const apart = myTurn && game.turnDrew ? game.lastDrawn : ended && r?.winner === 0 ? winTile : null;
 
-  /** The set a call would make, drawn on its button. */
-  const preview = (tiles: Kind[]) => <span className="meld">{tiles.map((t, i) => <ChessTile key={i} kind={t} />)}</span>;
-  const label = (a: Action) => {
-    switch (a.type) {
-      case 'win': case 'selfWin': return `Hu! ${win?.points} points`;
-      case 'pong': return <>Pong {preview(Array(3).fill(game.pending!.tile))}</>;
-      case 'claimKong': return <>Kong {preview(Array(4).fill(game.pending!.tile))}</>;
-      case 'addKong': return <>Kong {preview(Array(4).fill(a.tile))}</>;
-      case 'chow': return <>Chow {preview([...a.tiles, game.pending!.tile].sort((x, y) => x - y))}</>;
-      default: return 'Pass';
-    }
-  };
+  const label = (a: Action) => (a.type === 'win' || a.type === 'selfWin' ? `Hu! ${win?.points} points` : <MoveLabel action={a} offered={game.pending?.tile} />);
   const hinted = (a: Action) => (hint && sameAction(a, hint) ? ' hinted' : '');
-
-  const header = (p: number, extra: ReactNode) => (
-    <header>
-      <strong>{names[p]}</strong>
-      {r?.winner === p && <Seal />}
-      {p !== 0 && waitingFor(game).includes(p) && <Thinking />}
-      {p === game.dealer && <span className="seat">dealer</span>}
-      {extra}
-      <Money value={tally[p]} />
-    </header>
-  );
-  const box = (base: string, p: number) => `${base}${game.phase === 'turn' && game.turn === p ? ' active' : ''}${r?.winner === p ? ' winner' : ''}`;
-  const river = (p: number) => (
-    <Zone label="Thrown">
-      {!rivers[p].length ? <span className="muted none">None yet</span> : rivers[p].map((t, i) => (
-        <ChessTile
-          key={i} kind={t.tile} dim={t.takenBy !== undefined}
-          fx={newest?.player === p && newest.index === i ? 'last' : undefined}
-          title={t.takenBy === undefined ? undefined : `${tileName(t.tile, style)}, taken by ${names[t.takenBy]}`}
-        />
-      ))}
-    </Zone>
-  );
-  const opponent = (p: number, side: string) => {
-    const o = game.players[p];
-    const shown = shownPoints(o.melds);
-    const won = ended && r?.winner === p && winTile !== null ? o.hand.lastIndexOf(winTile) : -1;
-    return (
-      <section className={box('opp', p)} aria-label={`${names[p]}, on your ${side}`}>
-        {header(p, shown > 0 && <span className="chip" title="Points from the sets on the table">{shown} shown</span>)}
-        <Zone label={ended ? 'Hand' : `Hand (${side})`}>
-          {ended ? o.hand.map((t, i) => <ChessTile key={i} kind={t} fx={i === won ? 'win' : undefined} />) : <TileBack count={o.hand.length} />}
-        </Zone>
-        <Melds melds={o.melds} />
-        {river(p)}
-      </section>
-    );
-  };
 
   return (
     <div className="chess">
       <div className="fx-layer" ref={layer} aria-hidden="true" />
-      <div className="table">
-        <div className="opponents">
-          {opponent(2, 'left')}
-          {opponent(1, 'right')}
-        </div>
-        <section className={box('me', 0)} aria-label="Your area">
-          {header(0, !ended && (
-            <span className="chip" title="Your best sets right now, and the tiles that don't fit yet">{mine.points + shownPoints(me.melds)} points · {mine.loose.length} loose</span>
-          ))}
-          {river(0)}
-          <Melds melds={me.melds} />
-          <Zone label="Your hand">
-            <ChessHand
-              hand={me.hand} apart={apart} won={ended && r?.winner === 0} seed={game.seed} myTurn={myTurn} ended={ended}
-              selected={selected} onSelect={setSelected} best={hint?.type === 'discard' ? hint.tile : null}
-              throwRef={throwPicked} canThrow={canThrow} onThrow={(tile) => act({ type: 'discard', player: 0, tile })}
-            />
-          </Zone>
-        </section>
-      </div>
+      <ChessTable
+        game={game} names={names} tally={tally} reveal={ended}
+        chip={!ended && (
+          <span className="chip" title="Your best sets right now, and the tiles that don't fit yet">{mine.points + shownPoints(me.melds)} points · {mine.loose.length} loose</span>
+        )}
+        hand={(
+          <ChessHand
+            hand={me.hand} apart={apart} won={ended && r?.winner === 0} seed={game.seed} myTurn={myTurn} ended={ended}
+            selected={selected} onSelect={setSelected} best={hint?.type === 'discard' ? hint.tile : null}
+            throwRef={throwPicked} canThrow={canThrow} onThrow={(tile) => act({ type: 'discard', player: 0, tile })}
+          />
+        )}
+      />
 
       <div className="status-line pinned">
         <p className="caption" key={game.events.length} aria-live="polite">{caption(game, names)}</p>
@@ -273,7 +171,7 @@ export function ChessGame({ game, names, tally, settings, onAct, onNext }: {
         {view.legal.length > 0 && (
           <div className="actions"><button type="button" className="btn small" onClick={() => setHintAt(game.actions.length)}>Hint</button></div>
         )}
-        {ended && resultFor === game.seed && <ChessResult result={r!} names={names} onNext={onNext} />}
+        {ended && resultFor === game.seed && <ChessResult result={r!} names={names} onNext={onNext} onReview={onReview} />}
         <ChessRulesPanel />
       </div>
     </div>

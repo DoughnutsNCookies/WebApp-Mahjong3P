@@ -160,7 +160,7 @@ export function ChessHand({ hand, apart, won, seed, myTurn, ended, selected, onS
         kind={tile} size="hand"
         fx={won && isApart(g) ? 'win' : undefined}
         selected={selected === tile && picked?.group === g && picked.index === i}
-        marked={best === tile}
+        marked={best === tile ? 'best' : undefined}
         onClick={myTurn && canThrow(tile) ? () => tap(tile, { group: g, index: i }) : undefined} // generals can't even be picked up
       />
     </span>

@@ -48,7 +48,8 @@ export function ChessTile({ kind, size = 'small', selected, marked, dim, fx, tit
   kind: Kind;
   size?: 'hand' | 'small';
   selected?: boolean;
-  marked?: boolean;
+  /** Outlined: green for the hint or the better move, red for a mistake. */
+  marked?: 'best' | 'bad';
   dim?: boolean;
   fx?: 'last' | 'arrive' | 'win';
   title?: string;
@@ -57,13 +58,13 @@ export function ChessTile({ kind, size = 'small', selected, marked, dim, fx, tit
   const style = useContext(TileStyle);
   const text = title ?? tileName(kind, style);
   const m = mahjong(kind);
-  const common = { size, selected, marked: marked ? 'best' as const : undefined, dim, fx, title: text, onClick };
+  const common = { size, selected, marked, dim, fx, title: text, onClick };
   // Dots and winds are the main game's own tiles.
   if (style === 'mahjong' && m.suit === 'dot') return <Tile kind={m.n - 1} {...common} />;
   if (style === 'mahjong' && m.suit === 'wind') return <Tile kind={8 + m.n} {...common} />;
 
   const cls = ['tile', size, style === 'chess' ? `piece piece-${COLOUR_NAMES[colourOf(kind)].toLowerCase()}` : m.suit,
-    selected && 'selected', marked && 'mark-best', dim && 'dim', fx].filter(Boolean).join(' ');
+    selected && 'selected', marked && `mark-${marked}`, dim && 'dim', fx].filter(Boolean).join(' ');
   const face = style === 'chess' ? <span className="main">{PIECE_CHARS[pieceOf(kind)]}</span>
     : m.suit === 'bamboo' ? <BambooFace n={m.n} />
       : <span className="wan"><b>{NUMERAL[m.n - 1]}</b><b>萬</b></span>;

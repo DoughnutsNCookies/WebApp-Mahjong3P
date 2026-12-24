@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Action, applyAction, botAction, ChessState, newRound, replay, waitingFor } from '../../chess';
 import {
-  loadChessCurrent, loadChessMatch, MatchState, NEW_MATCH, randomSeed, saveChessCurrent, saveChessMatch, Settings,
+  addChessLog, loadChessCurrent, loadChessMatch, MatchState, NEW_MATCH, randomSeed, saveChessCurrent, saveChessMatch, Settings,
 } from '../storage';
 
 const DELAY = { slow: 1800, normal: 1150, fast: 550 };
@@ -56,6 +56,10 @@ export function useChess(settings: Settings, active: boolean) {
       const next = { tally: m.tally.map((x, p) => x + r.total[p]), rounds: m.rounds + 1, dealer: r.nextDealer, lastSeed: game.seed };
       saveChessMatch(next);
       return next;
+    });
+    addChessLog({
+      id: `${Date.now()}-${game.seed}`, date: new Date().toISOString(), seed: game.seed, dealer: game.dealer, actions: game.actions, rules: game.rules,
+      summary: { winner: r.winner, points: r.score?.points, myTotal: r.total[0] },
     });
   }, [game]);
 

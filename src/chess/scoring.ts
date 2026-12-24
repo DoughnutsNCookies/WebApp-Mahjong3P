@@ -74,6 +74,7 @@ export function scoreWin(w: WinInput, rules: ChessRules = CHESS_RULES): Score | 
         : { label: 'Pong pong hu', points: rules.bonus.pongHu });
     }
     if (threeColours) bonuses.push({ label: 'Only three colours', points: rules.bonus.threeColours });
+    if (!tiles.some(isGeneral)) bonuses.push({ label: 'No generals', points: rules.bonus.noGenerals });
     if (last !== null) {
       for (const s of sets) {
         if (pieceOf(s.tiles[0]) !== last || (s.type !== 'mixed4' && s.type !== 'four')) continue;

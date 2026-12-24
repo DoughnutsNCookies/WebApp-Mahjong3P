@@ -144,7 +144,7 @@ function turnActions(s: ChessState, p: number): Action[] {
   return out;
 }
 
-function claimOptions(s: ChessState, p: number, tile: Kind, from: number): Action[] {
+export function claimOptions(s: ChessState, p: number, tile: Kind, from: number): Action[] {
   if (isGeneral(tile)) return [];
   const pl = s.players[p];
   const out: Action[] = [];
@@ -286,6 +286,9 @@ function resolveClaims(s: ChessState) {
   s.lastDrawn = null;
 }
 
+/** The dealer stays after winning, or when nobody wins; when someone else wins, the next player deals. */
+const nextDealer = (dealer: number, winner?: number) => (winner === undefined || winner === dealer ? dealer : next(dealer));
+
 function end(s: ChessState, winner?: number, win?: WinInput, from?: number) {
   const tile = win?.discard;
   // There is always one: the last few tiles are never drawn.
@@ -302,7 +305,7 @@ function end(s: ChessState, winner?: number, win?: WinInput, from?: number) {
   s.pending = null;
   s.result = {
     type: winner === undefined ? 'draw' : 'win', winner, from, score, lastTile, side, chart, sidePay,
-    total: chart.map((x, p) => x + sidePay[p]), nextDealer: next(s.dealer),
+    total: chart.map((x, p) => x + sidePay[p]), nextDealer: nextDealer(s.dealer, winner),
   };
   s.events.push({ e: 'end', result: s.result });
 }

@@ -2,7 +2,7 @@
 // (as seed + actions, so it resumes exactly after a refresh) and the saved hand logs.
 
 import type { BotLevel } from '../bots';
-import type { Action as ChessAction } from '../chess';
+import type { Action as ChessAction, ChessRules } from '../chess';
 import type { Action } from '../engine';
 
 export type Speed = 'slow' | 'normal' | 'fast';
@@ -74,7 +74,7 @@ export interface SavedRound {
   summary: { type: 'win' | 'draw'; winner?: number; fan?: number; myTotal: number };
 }
 
-const KEYS = { settings: 'mj3p.v1.settings', match: 'mj3p.v1.match', current: 'mj3p.v1.current', logs: 'mj3p.v1.logs', chessMatch: 'mj3p.v1.chess.match', chessCurrent: 'mj3p.v1.chess.current' };
+const KEYS = { settings: 'mj3p.v1.settings', match: 'mj3p.v1.match', current: 'mj3p.v1.current', logs: 'mj3p.v1.logs', chessMatch: 'mj3p.v1.chess.match', chessCurrent: 'mj3p.v1.chess.current', chessLogs: 'mj3p.v1.chess.logs' };
 const MAX_LOGS = 300;
 
 function read<T>(key: string, fallback: T): T {
@@ -110,6 +110,16 @@ export const loadChessMatch = () => ({ ...read<MatchState>(KEYS.chessMatch, NEW_
 export const saveChessMatch = (m: MatchState) => write(KEYS.chessMatch, m);
 export const loadChessCurrent = () => read<ChessRound | null>(KEYS.chessCurrent, null);
 export const saveChessCurrent = (c: ChessRound) => write(KEYS.chessCurrent, c);
+/** A finished chess round. It keeps its rules, so it still replays after a rule changes. */
+export interface ChessSaved extends ChessRound {
+  id: string;
+  date: string;
+  rules: ChessRules;
+  summary: { winner?: number; points?: number; myTotal: number };
+}
+export const loadChessLogs = () => read<ChessSaved[]>(KEYS.chessLogs, []);
+export const addChessLog = (r: ChessSaved) => write(KEYS.chessLogs, [r, ...loadChessLogs()].slice(0, MAX_LOGS));
+export const deleteChessLog = (id: string) => write(KEYS.chessLogs, loadChessLogs().filter((l) => l.id !== id));
 export const loadLogs = () => read<SavedRound[]>(KEYS.logs, []);
 
 export function addLog(r: SavedRound) {
