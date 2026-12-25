@@ -38,6 +38,8 @@ for (const run of [
   const page = await (await browser.newContext(run.context)).newPage();
   const fail = (m) => failures.push(`${run.name}: ${m}`);
   const errors = [];
+  const aiLoads = [];
+  page.on('response', (r) => { if (/\/ai\/chess/.test(r.url())) aiLoads.push(r.status()); });
   page.on('pageerror', (e) => { if (!e.message.includes('/cdn-cgi/')) errors.push(e.message); });
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('/cdn-cgi/')) errors.push(m.text()); });
   const shot = (n) => page.screenshot({ path: join(SHOTS, `chess-${run.name}-${n}.png`), fullPage: true });
@@ -91,10 +93,20 @@ for (const run of [
       // Drag the last tile into the first group, then on to a new group of its own.
       const groups = () => page.locator('.hand-row > .hand-set').evaluateAll((gs) => gs.map((g) => [...g.querySelectorAll('.tile')].map((t) => t.getAttribute('aria-label'))));
       const drag = async (from, to, name) => {
+        await from.evaluate((el) => el.scrollIntoView({ block: 'center' })); // clear of the sticky top bar
         const [f, t] = [await from.boundingBox(), await to()];
         await page.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
         await page.mouse.down();
         await page.mouse.move(f.x + f.width / 2 + 12, f.y + f.height / 2, { steps: 3 });
+        const x = f.x + f.width / 2, y = f.y + f.height / 2;
+        // The drag has been drawn. If it never starts, say what was really under the pointer.
+        await page.locator('.new-group').waitFor({ timeout: 4000 }).catch(async () => {
+          throw new Error(`drag didn't start: ${JSON.stringify(await page.evaluate(([px, py]) => {
+            const at = document.elementFromPoint(px, py);
+            const slot = document.querySelector('[data-at="0-0"]')?.getBoundingClientRect();
+            return { under: at?.className, text: at?.textContent?.slice(0, 20), pointer: [px, py], firstTile: slot && [slot.left, slot.top], scroll: scrollY, screen: [innerWidth, innerHeight], ended: !!document.querySelector('.result'), caption: document.querySelector('.caption')?.textContent };
+          }, [x, y]))}`);
+        });
         const end = await to() ?? t;
         await page.mouse.move(end.x + 3, end.y + end.height / 2, { steps: 8 });
         if (name) await shot(name);
@@ -143,11 +155,11 @@ for (const run of [
     const button = page.locator('.btn.hinted');
     const tile = page.locator('.hand-row .tile.mark-best').first();
     if (await button.count()) {
-      if (await page.locator('.prompt').isVisible() && !(await button.textContent()).includes('Pass')) await shot('3-claim');
+      if (await page.locator('.prompt').isVisible() && !(await button.first().textContent({ timeout: 500 }).catch(() => 'Pass')).includes('Pass')) await shot('3-claim');
       if (!(await clickOrMovedOn(page, button.first(), KEY, at))) continue;
     } else if (await tile.count()) {
-      await tile.click();
-      await tile.click();
+      if (!(await clickOrMovedOn(page, tile, KEY, at))) continue;
+      if (!(await clickOrMovedOn(page, tile, KEY, at))) continue;
     } else if (await hintBtn.isVisible()) {
       if (++lost > 20) {
         const seen = await page.evaluate(() => [...document.querySelectorAll('.controls .btn')].map((b) => {
@@ -212,6 +224,7 @@ for (const run of [
     await page.waitForTimeout(300);
     await shot('5-next');
   }
+  if (!aiLoads.includes(200)) fail(`the trained AI didn't load (${aiLoads.join() || 'never asked for'})`);
   for (const e of errors) fail(e);
   console.log(`${run.name}: ${moves} moves, ${errors.length} errors`);
   await browser.close();

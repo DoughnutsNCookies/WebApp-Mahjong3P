@@ -1,0 +1,25 @@
+{
+  "name": "chess1",
+  "file": "chess1-8d72691cb3.bin",
+  "obs": 557,
+  "actions": 66,
+  "layers": [
+    [
+      557,
+      512
+    ],
+    [
+      512,
+      512
+    ],
+    [
+      512,
+      512
+    ],
+    [
+      512,
+      66
+    ]
+  ],
+  "source": "runs/chess3.pt update 0"
+}

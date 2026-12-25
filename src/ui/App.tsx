@@ -84,7 +84,7 @@ export function App() {
               ? <ChessReview round={c.game} names={CHESS_NAMES} onClose={() => setReviewing(false)} />
               : (
                 <ChessGame
-                  game={c.game} names={CHESS_NAMES} tally={c.liveTally} settings={m.settings} onAct={c.act} onNext={c.nextRound}
+                  model={c.model} game={c.game} names={CHESS_NAMES} tally={c.liveTally} settings={m.settings} onAct={c.act} onNext={c.nextRound}
                   onReview={() => setReviewing(true)}
                 />
               )}

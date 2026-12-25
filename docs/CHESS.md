@@ -3,7 +3,7 @@
 The second game on mahjong.schuahsolutions.com. Rules from Sean and the family's points sheet (2026-12-24).
 Code: `src/chess/` (rules, bots), `src/ui/chess/` (screens). Tests: `tests/chess.test.ts`, and in a browser
 `node scripts/chess-check.mjs` after a build. Simulator: `npx tsx scripts/chess-sim.ts`.
-Not built yet: online rooms, a trained AI (AI seats play as Normal).
+Not built yet: online rooms.
 
 **Tiles:** 7 pieces (general, advisor, elephant, car, horse, cannon, soldier) x 4 colours x 4 copies = 112. With a
 normal mahjong set: the winds are the generals; 1-4 and 6-9 of each suit are the other six pieces.
@@ -56,8 +56,29 @@ Example: 22 points, side points 3 (winner), 6 and 1: +1.80, +0.60, -2.40.
 `src/chess/review.ts` plays your best few choices to the end, up to 1,600 times each, and compares the average money. A
 difference only counts once luck can't explain it (2.5 standard errors); otherwise the move counts as best. The hidden
 tiles are dealt again at random each time (tested: the verdict doesn't depend on the real hidden hands), and all three
-seats then play as Normal bots. A move counts as a mistake from RM0.35 lost on average, a big one from RM0.90. It runs in
+seats then play as the normal bot (the AI only picks which moves are compared: it is too slow to play thousands of rounds). A move counts as a mistake from RM0.35 lost on average, a big one from RM0.90. It runs in
 background workers (`src/ui/chess/useReview.ts`).
 
 Following its picks (a quicker version, 2026-12-24, 2,800 duplicate rounds) made RM0.25 a round more than the Normal bot,
 +/- RM0.15. Saved rounds keep the rules they were played under, so they still replay after a rule changes.
+
+## The players (2026-12-25/26)
+
+**The bots** (`src/chess/bots.ts`) are rules with a few numbers for style, tuned by playing (`scripts/chess-tune.ts`). The
+tuned "normal" bot makes RM0.53 a round more than the first one: it never calls for a single point.
+
+**The AI** (`src/chess/ai.ts`, weights in `public/ai/chess1-*.bin`) plays every seat not set to Easy, gives the hints and
+picks the moves the review compares. How it was made:
+
+1. Self-play from nothing (`training/train.py --game chess`, run chess1) stalled at RM0.20 a round below the tuned bot.
+2. It then copied the tuned bot (`training/imitate.py`, 7 minutes: level with it) and went on with self-play (run chess2,
+   1,084 updates): +0.13.
+3. Lessons: 571,000 positions from its own games, each of its best six moves played out 48 times
+   (`scripts/chess-teach.ts`, `training/improve.py`): **+0.156 +/- 0.014** over 120,000 rounds (chess3).
+
+A bot that plays every choice out hundreds of times before moving makes about +0.20 +/- 0.12 on the same scale, so little is
+left. Against the first bot the AI (step 2) made +0.65 +/- 0.06 and won 40% of rounds.
+
+**How it plays** (`scripts/chess-habits.ts`): kongs almost always (98%); one piece in four colours only a quarter of the time
+it's offered; 1-point pongs 6%, 1-point chows never; never turns down a win. 41% of its winning points are generals and
+33% one piece in four colours.

@@ -35,6 +35,8 @@ export interface ReviewItem {
   lost: number;
   /** How far off `lost` could be, in sen. */
   margin: number;
+  /** What the trained AI would have done, when it was asked. */
+  ai?: Action;
 }
 
 /** Average loss, in sen, from which a move stops being "fine" and becomes a mistake, then a big one. */
@@ -90,7 +92,7 @@ function playOut(world: ChessState, first: Action, me: number): { sen: number; w
 }
 
 /** The choices of one decision compared, as steps so a page can stay responsive (yields every few deals). */
-export function* compare(s: ChessState, me: number, played: Action | null, rng: () => number, deals = DEALS): Generator<void, Choice[]> {
+export function* compare(s: ChessState, me: number, played: Action | null, rng: () => number, deals = DEALS, ranked?: Action[]): Generator<void, Choice[]> {
   const run = function* (actions: Action[], n: number): Generator<void, { action: Action; sen: number[]; wins: number }[]> {
     const tally = actions.map((action) => ({ action, sen: [] as number[], wins: 0 }));
     for (let i = 0; i < n; i++) {
@@ -109,7 +111,8 @@ export function* compare(s: ChessState, me: number, played: Action | null, rng: 
     if (actions.length <= keep) return actions;
     return (yield* run(actions, n)).sort((a, b) => mean(b.sen) - mean(a.sen)).slice(0, keep).map((t) => t.action);
   };
-  const keep = (yield* narrow(yield* narrow(legalActions(s, me), deals[0], 5), deals[1], 3)).slice();
+  // The trained AI knows which moves are worth trying; without it, a short trial of every move finds them.
+  const keep = ranked ? ranked.slice(0, 4) : (yield* narrow(yield* narrow(legalActions(s, me), deals[0], 5), deals[1], 3)).slice();
   if (played && !keep.some((a) => sameAction(a, played))) keep.push(played);
   const exact = keep.map((action) => ({ action, sen: [] as number[], wins: 0 }));
   const base = exact.find((t) => played && sameAction(t.action, played)) ?? exact[0];
@@ -148,8 +151,8 @@ export function statesOf(seed: number, dealer: number, actions: Action[], rules:
 }
 
 /** Reviews one decision: the move at `i` in the log, made in state `s`. */
-export function reviewDecision(s: ChessState, actions: Action[], i: number, me = 0, deals = DEALS): ReviewItem {
-  const work = compare(s, me, actions[i], makeRng(s.seed + i * 7919), deals);
+export function reviewDecision(s: ChessState, actions: Action[], i: number, me = 0, deals = DEALS, ranked?: Action[]): ReviewItem {
+  const work = compare(s, me, actions[i], makeRng(s.seed + i * 7919), deals, ranked);
   let step = work.next();
   while (!step.done) step = work.next();
   const choices = step.value;
@@ -159,7 +162,7 @@ export function reviewDecision(s: ChessState, actions: Action[], i: number, me =
   const lost = best.sen - played.sen > best.margin ? best.sen - played.sen : 0;
   const verdict = verdictFor(lost);
   // Too close to call counts as best: say so by showing your own move as the pick.
-  return { actionIndex: i, kind: s.phase === 'claim' ? 'claim' : 'turn', verdict, played, best: verdict === 'best' ? played : best, lost: verdict === 'best' ? 0 : lost, margin: best.margin };
+  return { actionIndex: i, kind: s.phase === 'claim' ? 'claim' : 'turn', verdict, played, best: verdict === 'best' ? played : best, lost: verdict === 'best' ? 0 : lost, margin: best.margin, ...(ranked && { ai: ranked[0] }) };
 }
 
 /** How many of each kind are in a list of tiles (kept here for tests of redeal). */

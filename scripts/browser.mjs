@@ -12,6 +12,8 @@ export const movesIn = (page, key) => page.evaluate((k) => JSON.parse(localStora
  */
 export async function clickOrMovedOn(page, locator, key, before) {
   try {
+    // Into the middle of the screen first: a forced click on something under the sticky top bar would hit the bar.
+    await locator.evaluate((el) => el.scrollIntoView({ block: 'center' }), null, { timeout: 1500 });
     await locator.click({ timeout: 1500, force: true });
     return true;
   } catch (e) {

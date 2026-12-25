@@ -91,6 +91,7 @@ export function SettingsPanel({ settings, onChange, tally, rounds, onResetTally,
             </select>
           </Field>
         ))}
+        <p className="muted span">In Chess Mahjong, every bot except Easy is played by that game&apos;s own trained AI.</p>
         {aiStatus === 'loading' && <p className="muted span">Loading the AI (about 1.5 MB, once)…</p>}
         {aiStatus === 'failed' && <p className="muted span">The AI couldn&apos;t load ({aiError}), so its seat plays as Normal for now.</p>}
       </Group>

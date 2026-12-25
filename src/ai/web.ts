@@ -9,7 +9,7 @@ import info from './web-model.json';
 
 export const WEB_MODEL = info;
 
-interface Layer { w: Float32Array; b: Float32Array; inp: number; out: number }
+export interface Layer { w: Float32Array; b: Float32Array; inp: number; out: number }
 export interface WebModel { layers: Layer[]; obs: number; hints: boolean; opp: boolean; name: string }
 
 /** Half-precision (16-bit) float to a normal number. */
@@ -22,7 +22,8 @@ function half(h: number): number {
   return s * (1 + f / 1024) * 2 ** (e - 15);
 }
 
-export function parseModel(buf: ArrayBuffer): WebModel {
+/** Reads a weights file: each layer's weights row by row, then its biases, in half precision. */
+export function parseLayers(buf: ArrayBuffer, shape: number[][]): Layer[] {
   const raw = new DataView(buf);
   let at = 0;
   const take = (n: number) => {
@@ -30,9 +31,13 @@ export function parseModel(buf: ArrayBuffer): WebModel {
     for (let i = 0; i < n; i++, at += 2) out[i] = half(raw.getUint16(at, true));
     return out;
   };
-  const layers = info.layers.map(([inp, out]) => ({ inp, out, w: take(inp * out), b: take(out) }));
+  const layers = shape.map(([inp, out]) => ({ inp, out, w: take(inp * out), b: take(out) }));
   if (at !== buf.byteLength) throw new Error(`AI file is ${buf.byteLength} bytes, expected ${at}`);
-  return { layers, obs: info.obs, hints: info.hints, opp: info.opp, name: info.name };
+  return layers;
+}
+
+export function parseModel(buf: ArrayBuffer): WebModel {
+  return { layers: parseLayers(buf, info.layers), obs: info.obs, hints: info.hints, opp: info.opp, name: info.name };
 }
 
 /** Fetches the AI's weights (about 1.5 MB, cached by the browser; the file name changes with the model). */
@@ -43,7 +48,7 @@ export async function loadWebModel(): Promise<WebModel> {
 }
 
 /** Move scores for one observation. */
-export function forward(m: WebModel, x: Float32Array): Float32Array {
+export function forward(m: { layers: Layer[] }, x: Float32Array): Float32Array {
   let v = x;
   m.layers.forEach((l, li) => {
     const out = new Float32Array(l.out);

@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Action, applyAction, botAction, ChessState, newRound, replay, waitingFor } from '../../chess';
+import { chessAiAction, ChessModel, loadChessModel } from '../../chess/ai';
 import {
   addChessLog, loadChessCurrent, loadChessMatch, MatchState, NEW_MATCH, randomSeed, saveChessCurrent, saveChessMatch, Settings,
 } from '../storage';
@@ -34,18 +35,29 @@ export function useChess(settings: Settings, active: boolean) {
   const [game, setGame] = useState<ChessState>(initial.game);
   const recorded = useRef<number | null>(initial.game.phase === 'ended' ? initial.game.seed : null);
 
+  // The trained AI plays every seat not set to Easy, and gives the hints. If it can't load, the normal bot stands in.
+  const [ai, setAi] = useState<ChessModel | 'loading' | 'failed'>('loading');
+  useEffect(() => {
+    if (!active || ai !== 'loading') return;
+    let live = true;
+    loadChessModel().then((m) => live && setAi(m), () => live && setAi('failed'));
+    return () => { live = false; };
+  }, [active, ai]);
+  const model = typeof ai === 'string' ? null : ai;
+
   useEffect(() => saveChessCurrent({ seed: game.seed, dealer: game.dealer, actions: game.actions }), [game]);
 
   useEffect(() => {
-    if (!active || game.phase === 'ended') return;
+    if (!active || ai === 'loading' || game.phase === 'ended') return;
     const bot = waitingFor(game).find((p) => p !== 0);
     if (bot === undefined) return;
-    const level = settings.levels[bot - 1] === 'easy' ? 'easy' : 'normal';
+    const easy = settings.levels[bot - 1] === 'easy';
+    const move = (g: ChessState) => (easy ? botAction(g, bot, 'easy') : model ? chessAiAction(g, bot, model) : botAction(g, bot, 'normal'));
     const claimed = game.phase === 'turn' && !game.turnDrew; // let the call-out read before the throw
     const delay = game.phase === 'claim' ? DELAY[settings.speed] / 3 : DELAY[settings.speed] * (claimed ? 1.6 : 1);
-    const t = setTimeout(() => setGame((g) => (g === game ? applyAction(g, botAction(g, bot, level)) : g)), delay);
+    const t = setTimeout(() => setGame((g) => (g === game ? applyAction(g, move(g)) : g)), delay);
     return () => clearTimeout(t);
-  }, [active, game, settings.speed, settings.levels]);
+  }, [active, ai, model, game, settings.speed, settings.levels]);
 
   // A round just ended: settle the tally, once.
   useEffect(() => {
@@ -73,5 +85,5 @@ export function useChess(settings: Settings, active: boolean) {
 
   const liveTally = game.phase !== 'ended' || match.lastSeed === game.seed
     ? match.tally : match.tally.map((x, p) => x + game.result!.total[p]);
-  return { game, match, liveTally, act, nextRound, resetTally };
+  return { model, game, match, liveTally, act, nextRound, resetTally };
 }

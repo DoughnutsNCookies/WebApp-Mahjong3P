@@ -6,6 +6,7 @@ import { ReactNode, RefObject, useContext, useEffect, useMemo, useRef, useState 
 import {
   Action, availableWin, botAction, ChessState, Kind, playerView, sameAction, wallLeft,
 } from '../../chess';
+import { chessAiAction, ChessModel } from '../../chess/ai';
 import { playMoment, reducedMotion } from '../Fx';
 import { playSound } from '../sound';
 import type { Settings } from '../storage';
@@ -65,7 +66,9 @@ function useMoments(layer: RefObject<HTMLDivElement | null>, g: ChessState, name
   }, [layer, g, names, settings.effects, settings.theme]);
 }
 
-export function ChessGame({ game, names, tally, settings, onAct, onNext, onReview }: {
+export function ChessGame({ model, game, names, tally, settings, onAct, onNext, onReview }: {
+  /** The trained AI, for hints (the normal bot gives them without it). */
+  model: ChessModel | null;
   game: ChessState;
   names: string[];
   tally: number[];
@@ -101,8 +104,8 @@ export function ChessGame({ game, names, tally, settings, onAct, onNext, onRevie
   const answer = game.pending?.responses[0] ?? null;
   const choices = game.phase === 'claim' ? game.pending!.options[0] : [];
   const hint = useMemo(
-    () => (hintAt === game.actions.length && view.legal.length ? botAction(game, 0, 'normal') : null),
-    [hintAt, game, view],
+    () => (hintAt === game.actions.length && view.legal.length ? (model ? chessAiAction(game, 0, model) : botAction(game, 0, 'normal')) : null),
+    [hintAt, game, view, model],
   );
   const canThrow = (k: Kind) => view.legal.some((a) => a.type === 'discard' && a.tile === k);
   const act = (a: Action) => { setSelected(null); onAct(a); };
