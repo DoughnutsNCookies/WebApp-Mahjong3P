@@ -33,11 +33,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--checkpoint", type=Path, required=True)
     ap.add_argument("--name", required=True, help="short name shown in the game, e.g. v2")
+    ap.add_argument("--game", default="dots", choices=["dots", "chess"])
     ap.add_argument("--positions", type=int, default=5000, help="test positions to save")
     args = ap.parse_args()
 
     ck = torch.load(args.checkpoint, map_location="cpu")
-    model = PolicyValue(ck["obs"], ck["actions"], ck["priv"])
+    model = PolicyValue(ck["obs"], ck["actions"], ck["priv"], ck["model"]["actor.0.0.weight"].shape[0])
     model.load_state_dict(ck["model"])
     model.eval()
     linears = [m for m in model.actor.modules() if isinstance(m, torch.nn.Linear)]
@@ -57,12 +58,15 @@ def main():
     hints, opp = ck["obs"] != V1_OBS, ck["obs"] > V2_OBS
     info = {"name": args.name, "file": file, "obs": ck["obs"], "actions": ck["actions"], "hints": hints, "opp": opp,
             "layers": layers, "source": f"{args.checkpoint.parent.name}/{args.checkpoint.name} update {ck.get('update')}"}
-    (REPO / "src" / "ai" / "web-model.json").write_text(json.dumps(info, indent=2) + "\n")
+    if args.game == "chess":
+        for key in ("hints", "opp"):
+            del info[key]
+    (REPO / "src" / "ai" / ("chess-model.json" if args.game == "chess" else "web-model.json")).write_text(json.dumps(info, indent=2) + "\n")
     print(f"wrote public/ai/{file} ({len(blob) / 1e6:.2f} MB, {sum(i * o + o for i, o in layers):,} numbers)")
 
     # Test positions from real games (the AI playing itself), with PyTorch's full-precision move for each.
     obs_rows, mask_rows, moves = [], [], []
-    with GameServer(64, ["ai", "ai", "ai"], seed=4242, hints=hints, opp=opp) as srv:
+    with GameServer(64, ["ai", "ai", "ai"], seed=4242, hints=hints, opp=opp, game=args.game) as srv:
         while True:
             b = srv.read()
             with torch.no_grad():
@@ -76,7 +80,7 @@ def main():
             srv.send(a)
     obs, mask, move = np.concatenate(obs_rows), np.concatenate(mask_rows), np.concatenate(moves)
     header = np.array([len(obs), obs.shape[1], mask.shape[1]], "<i4")
-    check = HERE / "runs" / "webcheck.bin"
+    check = HERE / "runs" / ("webcheck-chess.bin" if args.game == "chess" else "webcheck.bin")
     check.parent.mkdir(exist_ok=True)
     check.write_bytes(header.tobytes() + obs.astype("<f4").tobytes() + mask.tobytes() + move.astype("<i4").tobytes())
     print(f"wrote {check.relative_to(REPO)} ({len(obs):,} positions)")

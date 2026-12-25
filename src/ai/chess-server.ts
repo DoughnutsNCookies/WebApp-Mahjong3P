@@ -4,16 +4,17 @@
 //   { "envs": 64, "seats": ["ai","ai","ai"], "seed": 1 }                    self-play
 //   { "envs": 64, "seats": ["ai","normal","normal"], "evalDeals": 500, "seed": 7 }   every deal with the AI in each seat
 //
+// teacher: a style whose own move is sent along with every decision, for imitate.py (in the player number: player + 8 * slot).
 // Seats: ai (the trainer decides) or a rule-based style: easy, normal, patient, tuned. Money is in units of RM4.00.
 
 import { appendFileSync } from 'node:fs';
 import { makeRng } from '../engine/rng';
-import { applyActionInPlace, ChessState, newRound, playerView, PlayerView, waitingFor } from '../chess/game';
+import { applyActionInPlace, ChessState, newRound, playerView, PlayerView, sameAction, waitingFor } from '../chess/game';
 import { encodeHidden, encodeView, OBS, Order, orderOf, PRIV, slotActions, SLOTS } from '../chess/encode';
 import { Style, styleAction, STYLES } from '../chess/bots';
 
 type Seat = 'ai' | 'easy' | 'normal' | 'patient' | 'tuned';
-interface Config { envs: number; seats: Seat[]; seed: number; evalDeals?: number; statsFile?: string }
+interface Config { envs: number; seats: Seat[]; seed: number; evalDeals?: number; statsFile?: string; teacher?: Exclude<Seat, 'ai'> }
 const cfg: Config = { envs: 64, seats: ['ai', 'ai', 'ai'], seed: 1, ...JSON.parse(process.argv[2] ?? '{}') };
 const SCALE = 400;
 const styles: Record<Exclude<Seat, 'ai'>, Style> = {
@@ -94,7 +95,16 @@ function sendFrame() {
   const buf = Buffer.alloc(4 + bytes);
   [bytes, n, nDone, OBS, SLOTS, PRIV].forEach((x, i) => buf.writeUInt32LE(x, i * 4));
   let o = 24;
-  for (const d of pending) { buf.writeInt32LE(d.env.id, o); buf.writeInt32LE(d.player, o + 4); o += 8; }
+  for (const d of pending) {
+    let who = d.player;
+    if (cfg.teacher) {
+      const move = styleAction(d.env.game!, d.player, styles[cfg.teacher]);
+      who += 8 * d.slots.findIndex((a) => a && sameAction(a, move));
+    }
+    buf.writeInt32LE(d.env.id, o);
+    buf.writeInt32LE(who, o + 4);
+    o += 8;
+  }
   const obs = new Float32Array(n * OBS);
   const hidden = new Float32Array(n * PRIV);
   pending.forEach((d, i) => { encodeView(d.view, d.order, obs, i * OBS); encodeHidden(d.env.game!, d.player, d.order, hidden, i * PRIV); });

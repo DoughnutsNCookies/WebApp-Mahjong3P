@@ -62,6 +62,8 @@ def parse(argv=None):
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--clip", type=float, default=0.2)
     ap.add_argument("--entropy", type=float, default=0.03, help="exploration bonus (the pilot's 0.01 settled too fast)")
+    ap.add_argument("--coach-first", type=int, default=0, help="updates where only the coach learns (after imitate.py, so a coach that\n"
+                    "judges badly at first can't spoil the player)")
     ap.add_argument("--gae-lambda", type=float, default=0.95)
     ap.add_argument("--league-prob", type=float, default=0.25, help="share of rounds with older versions in 1-2 seats")
     ap.add_argument("--pool-every", type=int, default=50, help="updates between snapshots added to the opponent pool")
@@ -155,7 +157,7 @@ class Rollouts:
         return out
 
 
-def ppo_update(model, opt, data, args):
+def ppo_update(model, opt, data, args, player_learns=True):
     n = len(data["action"])
     adv = (data["adv"] - data["adv"].mean()) / (data["adv"].std() + 1e-8)
     stats = defaultdict(float)
@@ -171,7 +173,7 @@ def ppo_update(model, opt, data, args):
             policy_loss = -torch.min(ratio * a, ratio.clamp(1 - args.clip, 1 + args.clip) * a).mean()
             value_loss = (value - data["ret"][idx]).pow(2).mean()
             entropy = dist.entropy().mean()
-            loss = policy_loss + 0.5 * value_loss - args.entropy * entropy
+            loss = 0.5 * value_loss + (policy_loss - args.entropy * entropy if player_learns else 0)
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -420,7 +422,7 @@ def main(argv=None):
             frac = min(1.0, (time.time() - t0) / (args.max_hours * 3600))
             for g in opt.param_groups:
                 g["lr"] = args.lr * (1 - 0.8 * frac)
-            stats = ppo_update(model, opt, rollouts.take(device), args)
+            stats = ppo_update(model, opt, rollouts.take(device), args, update >= args.coach_first)
             update += 1
             rate = decisions / (time.time() - t_last)
             decisions_total += decisions
