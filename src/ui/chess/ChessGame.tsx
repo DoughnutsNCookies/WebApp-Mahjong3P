@@ -171,7 +171,7 @@ export function ChessGame({ game, names, tally, settings, onAct, onNext, onRevie
         {view.legal.length > 0 && (
           <div className="actions"><button type="button" className="btn small" onClick={() => setHintAt(game.actions.length)}>Hint</button></div>
         )}
-        {ended && resultFor === game.seed && <ChessResult result={r!} names={names} onNext={onNext} onReview={onReview} />}
+        {ended && resultFor === game.seed && <ChessResult game={game} names={names} onNext={onNext} onReview={onReview} />}
         <ChessRulesPanel />
       </div>
     </div>

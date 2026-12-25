@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Action, ChessState, Choice, ReviewItem, sameAction, wallLeft } from '../../chess';
 import { rmShort } from '../format';
+import { Leftover } from './ChessResult';
 import { ChessTile } from './ChessTile';
 import { ChessTable, MoveLabel, winningTile } from './ChessTable';
 import { ReviewRound, useReview } from './useReview';
@@ -120,6 +121,7 @@ export function ChessReview({ round, names, onClose }: { round: ReviewRound; nam
         : items.length > 0 && <p className="muted review-hint">Not one of your decisions. Tap a coloured marker above the slider to jump to one.</p>}
 
       <ChessTable game={s} names={names} reveal={reveal || s.phase === 'ended'} hand={<MarkedHand state={s} item={current} />} />
+      {s.phase === 'ended' && <Leftover game={s} />}
 
       <p className="note">Each choice was played to the end up to 1,600 times against Normal bots. The tiles you couldn&apos;t see were dealt at random each time, so luck and the others&apos; real hands don&apos;t count against you.</p>
       <details className="legend">

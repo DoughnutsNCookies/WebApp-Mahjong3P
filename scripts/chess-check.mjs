@@ -180,6 +180,8 @@ for (const run of [
     if (saved.chess?.rounds !== 1) fail(`${saved.chess?.rounds} rounds counted instead of 1`);
     if (saved.chess?.tally.reduce((a, b) => a + b, 0) !== 0) fail('the tally does not balance');
     if (saved.dots || saved.dotsRound.seed !== 35 || saved.dotsRound.actions.length) fail('the dots game was touched');
+    const left = await page.evaluate(() => [document.querySelectorAll('.result .leftover .tile').length, Number(document.querySelector('.status-line .wall').textContent.match(/\d+/)[0])]);
+    if (left[0] !== left[1] || left[0] < 5) fail(`${left[0]} leftover tiles shown, ${left[1]} left`);
     // Review the round, then find it again in History.
     const review = async (from) => {
       const start = Date.now();

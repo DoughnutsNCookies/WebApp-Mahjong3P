@@ -2,7 +2,7 @@
 
 // End of a chess round: the winning sets, the bonuses and every payment. Also the points table under the game.
 
-import { chartSen, RoundResult, SetType } from '../../chess';
+import { chartSen, ChessState, RoundResult, SetType } from '../../chess';
 import { rmShort } from '../format';
 import { ChessTile } from './ChessTile';
 
@@ -10,7 +10,22 @@ export const SET_NAMES: Record<SetType, string> = {
   general: 'General', pair: 'Pair', three: 'Three the same', four: 'Four the same', mixed3: 'One piece, 3 colours', mixed4: 'One piece, 4 colours', line: 'Line',
 };
 
-export function ChessResult({ result: r, names, onNext, onReview }: { result: RoundResult; names: string[]; onNext: () => void; onReview: () => void }) {
+/** Every tile nobody drew, in the order they would have come, once the round is over. */
+export function Leftover({ game }: { game: ChessState }) {
+  const tiles = game.wall.slice(game.head);
+  const turned = game.result?.lastTile !== undefined; // after a win the last one was turned over for its bonus
+  return (
+    <section className="leftover" aria-label="Leftover tiles">
+      <p className="note">Leftover tiles ({tiles.length}), in the order they would have been drawn{turned ? '. The last one was turned over.' : '.'}</p>
+      <div className="zone-tiles">
+        {tiles.map((t, i) => <ChessTile key={i} kind={t} fx={turned && i === tiles.length - 1 ? 'win' : undefined} />)}
+      </div>
+    </section>
+  );
+}
+
+export function ChessResult({ game, names, onNext, onReview }: { game: ChessState; names: string[]; onNext: () => void; onReview: () => void }) {
+  const r: RoundResult = game.result!;
   const cell = (x: number) => (x ? rmShort(x) : '–');
   return (
     <div className="panel result" role="dialog" aria-label="Round result">
@@ -47,6 +62,7 @@ export function ChessResult({ result: r, names, onNext, onReview }: { result: Ro
         </tbody>
       </table>
       <p className="note">Side points: 1 for every general, and 2 (outside) or 4 (inside) for four the same. Every two players settle the difference at RM0.20 a point.</p>
+      <Leftover game={game} />
       <div className="actions">
         <button type="button" className="btn" onClick={onReview}>Review my play</button>
         <button type="button" className="btn primary cta" onClick={onNext}>Next round</button>

@@ -22,6 +22,8 @@
 /* A white edge, so green tiles stand out on the green button. */
 html .chess .btn .tile { border: 1.5px solid #fffdf7; }
 .chess .btn.hinted { outline: 3px solid var(--gold); outline-offset: 2px; }
+.leftover { margin: 10px 0; }
+.leftover .zone-tiles { gap: 4px 3px; margin-top: 6px; }
 .review-move { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .choices { border-collapse: collapse; margin: 6px 0; font-size: 0.92rem; }
 .choices th, .choices td { padding: 3px 12px 3px 0; text-align: left; }
