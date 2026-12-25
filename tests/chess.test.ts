@@ -112,8 +112,14 @@ describe('chess scoring', () => {
     expect(last(twice, 'Pg')).toEqual([]);
     const shown = [meld('four', 'Cr Cr Cr Cr')];
     const rest = twice.replace('Cr Cr Cr Cr ', '');
-    expect(last(rest, 'Cg', shown)).toEqual([4]); // the same four outside
-    expect(last(rest, 'Cg', [meld('three', 'Cr Cr Cr')], Cr)).toEqual([4]);
+    expect(last(rest, 'Cg', shown)).toEqual([6]); // the same four outside
+    expect(last(rest, 'Cg', [meld('three', 'Cr Cr Cr')], Cr)).toEqual([6]);
+    // Sean's hand of 2026-12-25: 22 points; a horse as the last tile makes it 28, an advisor nothing.
+    const sean = (tile: string) => scoreWin({
+      hand: parse('Py Pw Gy Gy Gy Gg Gg Gw Er Ey Eg Sy Sy'), melds: [meld('four', 'Hy Hy Hy Hy'), meld('four', 'Cy Cy Cy Cy')],
+      discard: parse('Pr')[0], lastTile: parse(tile)[0],
+    })!.points;
+    expect([sean('Hr'), sean('Ay')]).toEqual([28, 22]);
     // Generals count too: the four colours are +4, four of one colour +6.
     const generals = 'Gr Gy Gg Gw Cr Cr Cr Cr Hy Hy Hy Hy Ar Ar Er Er Sr Sr Sy Sy Pg Pg';
     expect(last(generals, 'Gr')).toEqual([4]);

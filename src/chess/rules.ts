@@ -25,7 +25,7 @@ export const CHESS_RULES: ChessRules = {
   chart: [[22, 100], [24, 140], [26, 160], [28, 180], [30, 200], [32, 300], [34, 400], [36, 500], [38, 600], [40, 1000]],
   sideSen: 20,
   bonus: { selfDrawn: 2, pongHu: 6, kangHu: 12, threeColours: 12, noGenerals: 6 },
-  lastTile: { fourColours: 4, fourInside: 6, fourOutside: 4 },
+  lastTile: { fourColours: 4, fourInside: 6, fourOutside: 6 }, // outside was 4 until 2026-12-25
   leftOver: 5,
   pongHuSets: 4,
 };

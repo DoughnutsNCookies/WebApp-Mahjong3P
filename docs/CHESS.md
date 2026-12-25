@@ -31,7 +31,7 @@ tile count is, so a 22-tile hand always scores even.
 three colours in the whole hand, generals included, +12, no generals at all (not even in a line) +6.
 
 **Last tile:** after a win the winner turns over the last tile. Each of their sets of that same piece (any colour) adds
-points: one piece in four colours +4, four the same +6 inside or +4 outside. Two such sets pay twice. Like the bonuses, it
+points: one piece in four colours +4, four the same +6, inside or outside. Two such sets pay twice. Like the bonuses, it
 can't help to reach 22.
 
 **Payment:** each loser pays the winner the chart amount, whoever threw the tile: 22 = 1.00, 24 = 1.40, 26 = 1.60,
