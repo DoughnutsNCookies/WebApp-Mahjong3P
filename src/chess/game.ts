@@ -317,6 +317,7 @@ export const replay = (seed: number, dealer: number, actions: Action[], rules: C
 /** What a player may use to decide: their own tiles and everything on the table. Bots only get this. */
 export interface PlayerView {
   me: number;
+  dealer: number;
   phase: Phase;
   turn: number;
   hand: Kind[];
@@ -330,7 +331,7 @@ export interface PlayerView {
 
 export function playerView(s: ChessState, me: number): PlayerView {
   return {
-    me, phase: s.phase, turn: s.turn, hand: s.players[me].hand.slice(),
+    me, dealer: s.dealer, phase: s.phase, turn: s.turn, hand: s.players[me].hand.slice(),
     melds: s.players.map((p) => p.melds), discards: s.players.map((p) => p.discards), wallLeft: wallLeft(s),
     pending: s.pending && { tile: s.pending.tile, from: s.pending.from }, legal: legalActions(s, me), rules: s.rules,
   };

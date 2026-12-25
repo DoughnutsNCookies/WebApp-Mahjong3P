@@ -43,6 +43,8 @@ def parse(argv=None):
     ap.add_argument("--start", action="store_true", help="actually train (otherwise just print the plan)")
     ap.add_argument("--dry-run", type=float, default=0, help="seconds of play with no learning, to measure speed")
     ap.add_argument("--run", default="main")
+    ap.add_argument("--game", default="dots", choices=["dots", "chess"], help="which game to learn")
+    ap.add_argument("--hidden", type=int, default=512, help="width of the network's three layers (new runs)")
     ap.add_argument("--init-from", type=Path, help="start from this checkpoint's network (new runs only)")
     ap.add_argument("--wall", action="store_true", help="the coach also sees the whole wall (training only; an --init-from coach is widened)")
     ap.add_argument("--opp", action="store_true", help="v3: also give the AI the opponent reading (a v2 --init-from is widened)")
@@ -52,7 +54,7 @@ def parse(argv=None):
     ap.add_argument("--bot-envs", type=int, default=192, help="rounds at once per bot server")
     # Easy bots: the normal bot runs the full analyzer every move and only managed ~300 decisions/s across
     # 4 servers (0.5% of the data), too little to matter. The normal bot stays the benchmark yardstick.
-    ap.add_argument("--bot-level", default="easy", choices=["easy", "normal", "advanced", "hard", "frozen"])
+    ap.add_argument("--bot-level", default="easy", choices=["easy", "normal", "advanced", "hard", "frozen", "patient", "tuned"])
     # v2: 4x the decisions per update and smaller steps, to average out luck (v1: 65,536 and 3e-4).
     ap.add_argument("--steps", type=int, default=262144, help="decisions collected per update")
     ap.add_argument("--minibatch", type=int, default=16384)
@@ -73,7 +75,7 @@ def parse(argv=None):
     # separate fixed set for confirming. Neither is the 1,000-deal test set (seed 777) reported in the journal.
     ap.add_argument("--eval-seed", type=int, default=4242, help="deals for the regular checks (the same every time)")
     ap.add_argument("--confirm-seed", type=int, default=6060, help="deals for the confirming benchmark")
-    ap.add_argument("--eval-bots", default="normal", choices=["easy", "normal", "advanced", "hard", "frozen"],
+    ap.add_argument("--eval-bots", default="normal", choices=["easy", "normal", "advanced", "hard", "frozen", "patient", "tuned"],
                     help="frozen = the trained AI shipped in the game (public/ai/), as a tougher yardstick")
     ap.add_argument("--save-every", type=int, default=25, help="updates between saves of latest.pt")
     ap.add_argument("--keep-every", type=int, default=500, help="updates between kept snapshots (v2: ~50 min apart)")
@@ -183,7 +185,8 @@ def ppo_update(model, opt, data, args):
 class Benchmarks:
     """Runs evaluate.py on a snapshot in its own process, one at a time, and hands back finished results."""
 
-    def __init__(self, run_dir: Path, deals: int, bots: str, seed: int, confirm_seed: int):
+    def __init__(self, run_dir: Path, deals: int, bots: str, seed: int, confirm_seed: int, game: str = "dots"):
+        self.game = game
         self.run_dir, self.deals, self.bots, self.seed, self.confirm_seed = run_dir, deals, bots, seed, confirm_seed
         self.proc = None
         self.update = None
@@ -198,7 +201,7 @@ class Benchmarks:
         self.update = update
         self.proc = subprocess.Popen(
             [sys.executable, str(HERE / "evaluate.py"), "--checkpoint", str(path), "--deals", str(deals or self.deals),
-             "--bots", self.bots, "--json", str(self.run_dir / "bench.json"),
+             "--bots", self.bots, "--game", self.game, "--json", str(self.run_dir / "bench.json"),
              # The same deals every time: results differ only because the play did, and the best version
              # is picked by a deal-by-deal comparison. The test set the journal reports is kept separate.
              "--seed", str(self.confirm_seed if kind == "confirm" else self.seed)],
@@ -242,9 +245,9 @@ def main(argv=None):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     rng = np.random.default_rng(int(time.time()))
     # Self-play servers, plus a few where the AI sits with real bots (what the benchmark measures).
-    makers = [lambda: GameServer(args.envs, ["ai", "ai", "ai"], seed=int(rng.integers(1, 2**31)), opp=args.opp, wall=args.wall)] * args.servers
+    makers = [lambda: GameServer(args.envs, ["ai", "ai", "ai"], seed=int(rng.integers(1, 2**31)), opp=args.opp, wall=args.wall, game=args.game)] * args.servers
     makers += [lambda: GameServer(args.bot_envs, ["ai", args.bot_level, args.bot_level], seed=int(rng.integers(1, 2**31)),
-                                  opp=args.opp, wall=args.wall)] * args.bot_servers
+                                  opp=args.opp, wall=args.wall, game=args.game)] * args.bot_servers
     servers = [make() for make in makers]
     selfplay = [True] * args.servers + [False] * args.bot_servers
     # One reader thread per server: whichever servers are ready get their moves, so no server (e.g. one
@@ -274,7 +277,7 @@ def main(argv=None):
     batches = [first[1]]
     sizes = {"obs": batches[0].obs.shape[1], "actions": batches[0].mask.shape[1], "priv": batches[0].priv.shape[1]}
 
-    model = PolicyValue(sizes["obs"], sizes["actions"], sizes["priv"]).to(device)
+    model = PolicyValue(sizes["obs"], sizes["actions"], sizes["priv"], args.hidden).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     update = 0
     latest = run_dir / "latest.pt"
@@ -308,7 +311,7 @@ def main(argv=None):
         if new_log:
             writer.writerow(["time", "update", "decisions_per_s", "policy_loss", "value_loss", "entropy",
                              "gpu_c", "gpu_w", "benchmark_update", "vs_bots_rm", "margin"])
-    bench = Benchmarks(run_dir, args.eval_deals, args.eval_bots, args.eval_seed, args.confirm_seed)
+    bench = Benchmarks(run_dir, args.eval_deals, args.eval_bots, args.eval_seed, args.confirm_seed, args.game)
 
     pool: list[PolicyValue] = []                          # older versions (only their player part is used)
     frozen: dict[tuple[int, int], tuple[set, int]] = {}   # (server, env) -> (seats played by the pool, pool index)

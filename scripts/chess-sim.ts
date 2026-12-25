@@ -1,9 +1,9 @@
 // Plays whole rounds of the chess game bot against bot and checks every one: npx tsx scripts/chess-sim.ts [rounds] [level,level,level] [point for normal]
-import { applyActionInPlace, botAction, ChessBot, newRound, POINT, waitingFor } from '../src/chess';
+import { applyActionInPlace, botAction, ChessBot, newRound, STYLES, waitingFor } from '../src/chess';
 
 const rounds = Number(process.argv[2] ?? 1000);
 const levels = (process.argv[3] ?? 'normal,normal,normal').split(',') as ChessBot[];
-if (process.argv[4]) POINT.normal = Number(process.argv[4]);
+if (process.argv[4]) STYLES.normal.point = Number(process.argv[4]);
 const net = [0, 0, 0], wins = [0, 0, 0];
 const points: number[] = [];
 const bonus: Record<string, number> = {};

@@ -25,12 +25,12 @@ V2_OBS = 431  # v2: view + hints; v3 adds the opponent reading after them
 
 
 def evaluate(policy, deals: int = 300, bots: str = "normal", envs: int = 64, seed: int = 7, hints: bool = True,
-             opp: bool = False, stats_file: str | None = None) -> dict:
+             opp: bool = False, stats_file: str | None = None, game: str = "dots") -> dict:
     """policy(obs, mask) -> action slots. Returns mean RM per round and a 95% margin."""
     per_deal = np.zeros(deals)
     rounds = 0
     with GameServer(envs, ["ai", bots, bots], seed=seed, eval_deals=deals, hints=hints, opp=opp,
-                    stats_file=stats_file) as srv:
+                    stats_file=stats_file, game=game) as srv:
         while True:
             b = srv.read()
             for env, deal, ai_seat, r0, r1, r2 in b.done:
@@ -59,8 +59,9 @@ def main():
     ap.add_argument("--checkpoint", type=Path)
     ap.add_argument("--random", action="store_true")
     ap.add_argument("--deals", type=int, default=300)
-    ap.add_argument("--bots", default="normal", choices=["easy", "normal", "advanced", "hard", "frozen"],
+    ap.add_argument("--bots", default="normal", choices=["easy", "normal", "advanced", "hard", "frozen", "patient", "tuned"],
                     help="frozen = the trained AI shipped in the game (public/ai/)")
+    ap.add_argument("--game", default="dots", choices=["dots", "chess"])
     ap.add_argument("--json", type=Path, help="also write the result here (used by train.py)")
     ap.add_argument("--seed", type=int, default=7, help="which deals to play (same seed, same deals)")
     ap.add_argument("--stats-file", help="also write each round's details (winner, payer, fan) here, one JSON line each")
@@ -73,14 +74,14 @@ def main():
     else:
         ck = torch.load(args.checkpoint, map_location="cpu")
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        model = PolicyValue(ck["obs"], ck["actions"], ck["priv"]).to(device)
+        model = PolicyValue(ck["obs"], ck["actions"], ck["priv"], ck["model"]["actor.0.0.weight"].shape[0]).to(device)
         model.load_state_dict(ck["model"])
         model.eval()
         policy = model_policy(model, device)
 
     hints = args.random or ck["obs"] != V1_OBS
     opp = not args.random and ck["obs"] > V2_OBS
-    r = evaluate(policy, args.deals, args.bots, seed=args.seed, hints=hints, opp=opp, stats_file=args.stats_file)
+    r = evaluate(policy, args.deals, args.bots, seed=args.seed, hints=hints, opp=opp, stats_file=args.stats_file, game=args.game)
     print(f"{r['rounds']} rounds vs two {args.bots} bots: {r['rm_per_round']:+.2f} RM/round +/- {r['margin']:.2f}")
     if args.json:
         args.json.write_text(json.dumps(r))

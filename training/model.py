@@ -24,6 +24,7 @@ def mlp(inputs: int, hidden: int, layers: int = 3) -> nn.Sequential:
 class PolicyValue(nn.Module):
     def __init__(self, obs_size: int, actions: int, priv_size: int, hidden: int = 512):
         super().__init__()
+        self.hidden = hidden
         self.actor = nn.Sequential(mlp(obs_size, hidden), nn.Linear(hidden, actions))
         self.critic = nn.Sequential(mlp(obs_size + priv_size, hidden), nn.Linear(hidden, 1))
 

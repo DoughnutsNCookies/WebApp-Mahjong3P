@@ -32,7 +32,7 @@ const STEP = [1, 5, 25, 125];
 export const IMPOSSIBLE = -1e6;
 
 interface Part { type: SetType | 'loose'; colours: number[]; take: number }
-interface Table { value: Float64Array; choice: (Part | null)[] }
+interface Table { value: Float64Array; choice: (Part | null)[]; loose: Uint8Array }
 
 export interface SplitOptions {
   /** Value of a tile left over; IMPOSSIBLE for complete hands only. */
@@ -59,6 +59,7 @@ function buildTable(general: boolean, o: SplitOptions, extra?: SplitOptions['luc
 
   const value = new Float64Array(625);
   const choice: Table['choice'] = new Array(625).fill(null);
+  const loose = new Uint8Array(625); // tiles left over in the best split
   for (let i = 1; i < 625; i++) {
     const n = STEP.map((s) => Math.floor(i / s) % 5);
     value[i] = IMPOSSIBLE;
@@ -66,15 +67,17 @@ function buildTable(general: boolean, o: SplitOptions, extra?: SplitOptions['luc
       if ([0, 1, 2, 3].some((c) => p.colours.filter((x) => x === c).length > n[c])) continue;
       const v = value[i - p.take] + (p.type === 'loose' ? o.loose
         : (setPoints(p.type, general, false) + (extra && (p.type === 'mixed4' || p.type === 'four') ? extra[p.type] : 0)) * o.point);
-      if (v > value[i]) { value[i] = v; choice[i] = p; }
+      if (v > value[i]) { value[i] = v; choice[i] = p; loose[i] = loose[i - p.take] + (p.type === 'loose' ? 1 : 0); }
     }
   }
-  return { value, choice };
+  return { value, choice, loose };
 }
 
 export interface Splitter {
   /** Best value of these concealed tiles (counts per kind); very negative if they can't be split. */
   value(n: ArrayLike<number>): number;
+  /** How many tiles are left over in that best split (much faster than split). */
+  loose(n: ArrayLike<number>): number;
   /** The split that gives it, with any tiles left over. */
   split(n: ArrayLike<number>): { sets: TileSet[]; loose: Kind[] };
 }
@@ -108,6 +111,14 @@ export function makeSplitter(o: SplitOptions): Splitter {
 
   return {
     value: (n) => group(n, 0).value + group(n, 3).value + of(6).value[at(n, 6)],
+    loose(n) {
+      let sum = of(6).loose[at(n, 6)];
+      for (const first of [0, 3]) {
+        const { lines } = group(n, first);
+        for (let x = 0; x < 3; x++) sum += of(first + x).loose[at(n, first + x) - lines];
+      }
+      return sum;
+    },
     split(n) {
       const sets: TileSet[] = [];
       const loose: Kind[] = [];
