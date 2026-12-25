@@ -75,10 +75,12 @@ picks the moves the review compares. How it was made:
    1,084 updates): +0.13.
 3. Lessons: 571,000 positions from its own games, each of its best six moves played out 48 times
    (`scripts/chess-teach.ts`, `training/improve.py`): **+0.156 +/- 0.014** over 120,000 rounds (chess3).
+4. A second batch from the stronger version, 638,000 positions, learned together with the first: **+0.172 +/- 0.012** over
+   180,000 rounds (chess4, the one in the game). Each batch adds less (+0.025, then +0.013), so it stopped there.
 
 A bot that plays every choice out hundreds of times before moving makes about +0.20 +/- 0.12 on the same scale, so little is
-left. Against the first bot the AI (step 2) made +0.65 +/- 0.06 and won 40% of rounds.
+left. Against two of the first bots the AI makes +0.73 +/- 0.03 and wins 40.5% of rounds.
 
 **How it plays** (`scripts/chess-habits.ts`): kongs almost always (98%); one piece in four colours only a quarter of the time
-it's offered; 1-point pongs 6%, 1-point chows never; never turns down a win. 41% of its winning points are generals and
-33% one piece in four colours.
+it's offered; 1-point pongs 10%, 1-point chows never; never turns down a win. 41% of its winning points are generals and
+32% one piece in four colours.
