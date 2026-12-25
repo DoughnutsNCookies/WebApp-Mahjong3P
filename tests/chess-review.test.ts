@@ -10,6 +10,7 @@ function playedRound(seed: number) {
   return g;
 }
 const QUICK: [number, number, number] = [6, 12, 40];
+const PROPER: [number, number, number] = [12, 40, 1000];
 
 describe('chess review', () => {
   it('deals the hidden tiles again without changing anything you can see', () => {
@@ -48,7 +49,7 @@ describe('chess review', () => {
     s.players[2].hand = rest.splice(0, 21);
     s.wall = [...used, ...s.players[1].hand, ...s.players[2].hand, ...rest];
     const [Sg] = parse('Sg');
-    const thrown = reviewDecision(s, [{ type: 'discard', player: 0, tile: Sg }], 0, 0, QUICK);
+    const thrown = reviewDecision(s, [{ type: 'discard', player: 0, tile: Sg }], 0, 0, PROPER);
     expect(thrown.verdict).toBe('big mistake');
     expect(thrown.best.action.type).toBe('selfWin');
     expect(reviewDecision(s, [{ type: 'selfWin', player: 0 }], 0, 0, QUICK)).toMatchObject({ verdict: 'best', lost: 0 });

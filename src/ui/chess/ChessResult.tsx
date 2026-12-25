@@ -75,7 +75,7 @@ export function ChessRulesPanel() {
       </table>
       <p>Put all 22 tiles into sets, pairs or generals worth at least 22 points. Chow only from the player before you. Generals can&apos;t be thrown, and a kong draws no extra tile. The round ends when 5 tiles are left.</p>
       <p>Bonuses once you have 22: winning on your own draw 自摸 +2, pong pong hu +6, kang kang hu (all inside) +12, only three colours in the whole hand +12, no generals at all +6.</p>
-      <p>After a win the last tile is turned over. Each of the winner&apos;s sets of that piece pays extra: one piece in 4 colours +4, four the same +6 inside or +4 outside. Not for generals.</p>
+      <p>After a win the last tile is turned over. Each of the winner&apos;s sets of that piece pays extra: one piece in 4 colours +4, four the same +6 inside or +4 outside. Generals count too.</p>
     </details>
   );
 }

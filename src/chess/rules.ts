@@ -11,7 +11,7 @@ export interface ChessRules {
   bonus: { selfDrawn: number; pongHu: number; kangHu: number; threeColours: number; noGenerals: number };
   /**
    * After a win the winner turns over the last tile. Each of their sets of that same piece pays extra: one piece in
-   * four colours, or four the same (inside or outside). Not for generals. It never helps to reach minPoints.
+   * four colours, or four the same (inside or outside), generals included. It never helps to reach minPoints.
    */
   lastTile: { fourColours: number; fourInside: number; fourOutside: number };
   /** Tiles never drawn: with this many left the round ends without a winner (Sean, 2026-12-24). */

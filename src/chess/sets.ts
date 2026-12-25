@@ -82,8 +82,8 @@ export interface Splitter {
 export function makeSplitter(o: SplitOptions): Splitter {
   const G = buildTable(true, o);
   const N = buildTable(false, o);
-  const L = o.lucky && buildTable(false, o, o.lucky);
-  const of = (piece: number) => (piece === GENERAL ? G : L && piece === o.lucky!.piece ? L : N);
+  const L = o.lucky && buildTable(o.lucky.piece === GENERAL, o, o.lucky);
+  const of = (piece: number) => (L && piece === o.lucky!.piece ? L : piece === GENERAL ? G : N);
   const at = (n: ArrayLike<number>, piece: number) => {
     const b = piece * 4;
     return n[b] + 5 * n[b + 1] + 25 * n[b + 2] + 125 * n[b + 3];

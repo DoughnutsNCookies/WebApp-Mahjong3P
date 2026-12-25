@@ -114,9 +114,16 @@ describe('chess scoring', () => {
     const rest = twice.replace('Cr Cr Cr Cr ', '');
     expect(last(rest, 'Cg', shown)).toEqual([4]); // the same four outside
     expect(last(rest, 'Cg', [meld('three', 'Cr Cr Cr')], Cr)).toEqual([4]);
-    // Four generals never pay, whatever comes up.
+    // Generals count too: the four colours are +4, four of one colour +6.
     const generals = 'Gr Gy Gg Gw Cr Cr Cr Cr Hy Hy Hy Hy Ar Ar Er Er Sr Sr Sy Sy Pg Pg';
-    expect(last(generals, 'Gr')).toEqual([]);
+    expect(last(generals, 'Gr')).toEqual([4]);
+    expect(last(generals.replace('Gr Gy Gg Gw', 'Gr Gr Gr Gr'), 'Gy')).toEqual([6]);
+    // Bot 2's hand in Sean's screenshot of 2026-12-25: 24 points, and a red general came up.
+    const bot = scoreWin({
+      hand: parse('Gr Gy Gg Gw Ar Ay Aw Cr Hr Hr Hy Hg Hw Pr Sr Sy Sg'), melds: [meld('mixed4', 'Er Ey Eg Ew')],
+      discard: parse('Ag')[0], lastTile: parse('Gr')[0],
+    })!;
+    expect([bot.base, bot.points]).toEqual([24, 28]);
   });
 
   it('the last tile never rescues a hand under 22', () => {

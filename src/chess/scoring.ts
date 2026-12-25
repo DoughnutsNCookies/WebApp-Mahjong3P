@@ -58,7 +58,7 @@ export function scoreWin(w: WinInput, rules: ChessRules = CHESS_RULES): Score | 
   const threeColours = new Set(tiles.map(colourOf)).size <= 3;
   let best: Score | null = null;
   // The last tile counts by its piece, whatever its colour (all four of a colour are already used in four the same).
-  const last = w.lastTile === undefined || isGeneral(w.lastTile) ? null : pieceOf(w.lastTile);
+  const last = w.lastTile === undefined ? null : pieceOf(w.lastTile);
   const splitters = last === null ? [anySets, sameSets]
     : [anySets, sameSets, luckySplitter(last, false, rules.lastTile), luckySplitter(last, true, rules.lastTile)];
 

@@ -33,8 +33,8 @@ function Item({ item, state, onShow }: { item: ReviewItem; state: ChessState; on
       </table>
       <p className="why">
         {better
-          ? <>{isPass(item.best.action) ? 'Letting it go' : 'The better move'} makes RM{(item.lost / 100).toFixed(2)} more on average.</>
-          : 'Your move was the best, or too close to call.'}
+          ? <>{isPass(item.best.action) ? 'Letting it go' : 'The better move'} makes RM{(item.lost / 100).toFixed(2)} more on average, give or take RM{(item.margin / 100).toFixed(2)}.</>
+          : 'Nothing was clearly better than your move.'}
       </p>
       {onShow && <button type="button" className="btn small" onClick={onShow}>Show on the board</button>}
     </li>
@@ -121,7 +121,7 @@ export function ChessReview({ round, names, onClose }: { round: ReviewRound; nam
 
       <ChessTable game={s} names={names} reveal={reveal || s.phase === 'ended'} hand={<MarkedHand state={s} item={current} />} />
 
-      <p className="note">Each choice was played to the end hundreds of times against Normal bots. The tiles you couldn&apos;t see were dealt at random each time, so luck and the others&apos; real hands don&apos;t count against you.</p>
+      <p className="note">Each choice was played to the end up to 1,600 times against Normal bots. The tiles you couldn&apos;t see were dealt at random each time, so luck and the others&apos; real hands don&apos;t count against you.</p>
       <details className="legend">
         <summary>Every decision as a list</summary>
         <ol className="review-list">

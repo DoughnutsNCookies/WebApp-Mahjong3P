@@ -17,6 +17,8 @@ export interface Choice {
   sen: number;
   /** How often you win, 0 to 1. */
   win: number;
+  /** How far this choice's lead over the move you made could be off, in sen (0 for that move itself). */
+  margin: number;
 }
 
 export type Verdict = 'best' | 'fine' | 'mistake' | 'big mistake';
@@ -29,16 +31,24 @@ export interface ReviewItem {
   verdict: Verdict;
   played: Choice;
   best: Choice;
-  /** What the move cost on average, in sen (0 when it was the best). */
+  /** What the move cost on average, in sen (0 when it was the best, or no choice was clearly better). */
   lost: number;
+  /** How far off `lost` could be, in sen. */
+  margin: number;
 }
 
 /** Average loss, in sen, from which a move stops being "fine" and becomes a mistake, then a big one. */
 export const FINE = 15;
 export const MISTAKE = 35;
 export const BIG = 90;
-/** Deals per choice: a quick look at every choice, a longer one at the best five, then new deals to compare the best three. */
-export const DEALS: [number, number, number] = [24, 80, 360];
+/**
+ * Deals per choice: a quick look at every choice, a longer one at the best five, then up to this many new deals to
+ * compare the best three with yours. One round's money swings by RM1.60 or so between two moves, so a few hundred deals
+ * can't tell a good move from a lucky one: the last step goes on until the difference is clear or too small to matter.
+ */
+export const DEALS: [number, number, number] = [24, 80, 1600];
+const BATCH = 200;
+const SURE = 2.5; // standard errors a difference needs before it counts
 
 /** The same moment with everything player `me` can't see dealt again at random. */
 export function redeal(s: ChessState, me: number, rng: () => number): ChessState {
@@ -101,8 +111,25 @@ export function* compare(s: ChessState, me: number, played: Action | null, rng: 
   };
   const keep = (yield* narrow(yield* narrow(legalActions(s, me), deals[0], 5), deals[1], 3)).slice();
   if (played && !keep.some((a) => sameAction(a, played))) keep.push(played);
-  const exact = yield* run(keep, deals[2]);
-  return exact.map((t) => ({ action: t.action, sen: mean(t.sen), win: t.wins / t.sen.length })).sort((a, b) => b.sen - a.sen);
+  const exact = keep.map((action) => ({ action, sen: [] as number[], wins: 0 }));
+  const base = exact.find((t) => played && sameAction(t.action, played)) ?? exact[0];
+  const result = () => exact.map((t): Choice => {
+    const diff = t.sen.map((x, i) => x - base.sen[i]); // the same deals for both, so most of the luck cancels
+    const m = mean(diff);
+    const error = Math.sqrt(diff.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, diff.length - 1) / diff.length);
+    return { action: t.action, sen: mean(t.sen), win: t.wins / t.sen.length, margin: t === base ? 0 : SURE * error };
+  }).sort((a, b) => b.sen - a.sen);
+  for (let n = 0; ;) {
+    const size = Math.min(BATCH, deals[2] - n);
+    (yield* run(keep, size)).forEach((t, i) => { exact[i].sen.push(...t.sen); exact[i].wins += t.wins; });
+    n += size;
+    const choices = result();
+    const lead = choices[0].sen - mean(base.sen);
+    // Clear either way: the best is ahead by far more than luck explains, or nothing can be ahead by a mistake's worth.
+    const settled = lead > choices[0].margin && choices[0].margin < lead / 2;
+    const close = choices.every((c) => c.sen - mean(base.sen) + c.margin < FINE);
+    if (n >= deals[2] || (n >= 2 * BATCH && (settled || close))) return choices;
+  }
 }
 
 export function verdictFor(lost: number): Verdict {
@@ -128,10 +155,11 @@ export function reviewDecision(s: ChessState, actions: Action[], i: number, me =
   const choices = step.value;
   const played = choices.find((c) => sameAction(c.action, actions[i]))!;
   const best = choices[0];
-  const lost = best.sen - played.sen;
+  // Only a lead that luck can't explain counts against you.
+  const lost = best.sen - played.sen > best.margin ? best.sen - played.sen : 0;
   const verdict = verdictFor(lost);
   // Too close to call counts as best: say so by showing your own move as the pick.
-  return { actionIndex: i, kind: s.phase === 'claim' ? 'claim' : 'turn', verdict, played, best: verdict === 'best' ? played : best, lost: verdict === 'best' ? 0 : lost };
+  return { actionIndex: i, kind: s.phase === 'claim' ? 'claim' : 'turn', verdict, played, best: verdict === 'best' ? played : best, lost: verdict === 'best' ? 0 : lost, margin: best.margin };
 }
 
 /** How many of each kind are in a list of tiles (kept here for tests of redeal). */

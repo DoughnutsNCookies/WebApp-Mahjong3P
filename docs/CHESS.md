@@ -47,16 +47,17 @@ Example: 22 points, side points 3 (winner), 6 and 1: +1.80, +0.60, -2.40.
 - A pong or kang hu may include pairs and single generals, and needs at least four sets of three or four the same.
 - Mixed-colour sets are claimed like chows: only from the player before you.
 - An added kong can't be robbed.
-- The last tile gives nothing for four generals (Sean said "normal tiles"), and it isn't a side point.
+- Four generals of one colour earn the usual +6 for the last tile (Sean confirmed +4 for the four colours). The last tile isn't a side point.
 - A colour can't be added later to a shown set of three colours.
 - With only generals left in hand, one may be thrown (nobody can take it).
 
 ## Review
 
-`src/chess/review.ts` plays each of your choices to the end hundreds of times and compares the average money. The hidden
+`src/chess/review.ts` plays your best few choices to the end, up to 1,600 times each, and compares the average money. A
+difference only counts once luck can't explain it (2.5 standard errors); otherwise the move counts as best. The hidden
 tiles are dealt again at random each time (tested: the verdict doesn't depend on the real hidden hands), and all three
 seats then play as Normal bots. A move counts as a mistake from RM0.35 lost on average, a big one from RM0.90. It runs in
-background workers (`src/ui/chess/useReview.ts`), 2 to 5 seconds a round on this PC.
+background workers (`src/ui/chess/useReview.ts`).
 
 Following its picks (a quicker version, 2026-12-24, 2,800 duplicate rounds) made RM0.25 a round more than the Normal bot,
 +/- RM0.15. Saved rounds keep the rules they were played under, so they still replay after a rule changes.
