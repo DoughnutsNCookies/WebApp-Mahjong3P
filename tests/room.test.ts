@@ -1,52 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { botAction } from '../src/bots';
-import { applyAction, legalActions, makeRng, newRound, waitingFor } from '../src/engine';
-import { RoomState, ServerMsg } from '../src/server/protocol';
-import { Deps, Room, TIMING } from '../src/server/room';
-
-/** A fake clock: timers run when time is advanced. */
-function fakeDeps(seed = 1): Deps & { advance(ms: number): void; t: number } {
-  let t = 0;
-  let id = 0;
-  const timers = new Map<number, { at: number; fn: () => void }>();
-  const rng = makeRng(seed);
-  return {
-    get t() { return t; },
-    now: () => t,
-    setTimeout: (fn, ms) => { timers.set(++id, { at: t + ms, fn }); return id; },
-    clearTimeout: (h) => { timers.delete(h as number); },
-    random: rng,
-    model: null,
-    advance(ms: number) {
-      const end = t + ms;
-      for (;;) {
-        const due = [...timers.entries()].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
-        if (!due) break;
-        timers.delete(due[0]);
-        t = due[1].at;
-        due[1].fn();
-      }
-      t = end;
-    },
-  };
-}
-
-/** A person's connection: keeps the last state and every message. */
-function person() {
-  const got: ServerMsg[] = [];
-  return {
-    got,
-    send: (m: ServerMsg) => got.push(m),
-    get state(): RoomState { return [...got].reverse().find((m) => m.t === 'state')!.room as RoomState; },
-  };
-}
+import { applyAction, GameState, legalActions, newRound, waitingFor } from '../src/engine';
+import { Room, TIMING } from '../src/server/room';
+import { fakeDeps, person } from './room-helpers';
 
 /** Plays a person's moves (first legal move, as they see the table) until the round ends. */
 function playOut(room: Room, deps: ReturnType<typeof fakeDeps>, people: { id: string; conn: ReturnType<typeof person> }[]) {
   for (let guard = 0; guard < 2000 && room.phase === 'playing'; guard++) {
     let moved = false;
     for (const p of people) {
-      const g = p.conn.state.game;
+      const g = p.conn.state.game as GameState | null;
       if (!g || g.phase === 'ended') continue;
       const legal = legalActions(g, 0);
       if (legal.length) {
@@ -215,9 +178,9 @@ describe('multiplayer room', () => {
             break;
           }
         }
-        const mover = [{ id: 'A', c: a }, { id: 'B', c: b }].find((x) => x.c.state.game && legalActions(x.c.state.game, 0).length);
+        const mover = [{ id: 'A', c: a }, { id: 'B', c: b }].find((x) => x.c.state.game && legalActions(x.c.state.game as GameState, 0).length);
         if (mover) {
-          const legal = legalActions(mover.c.state.game!, 0);
+          const legal = legalActions(mover.c.state.game as GameState, 0);
           room.handle(mover.id, { t: 'act', action: legal.find((x) => x.type === 'pass') ?? legal[legal.length - 1] });
         } else deps.advance(TIMING.botTurn);
       }

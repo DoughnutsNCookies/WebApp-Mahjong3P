@@ -10,7 +10,7 @@ import { ChessReview } from './ChessReview';
 export function ChessHistory({ names }: { names: string[] }) {
   const [logs, setLogs] = useState<ChessSaved[]>(loadChessLogs);
   const [open, setOpen] = useState<ChessSaved | null>(null);
-  if (open) return <ChessReview round={open} names={names} onClose={() => setOpen(null)} />;
+  if (open) return <ChessReview round={open} names={open.names ?? names} onClose={() => setOpen(null)} />;
   return (
     <div className="hands">
       <div className="panel-head"><h2>Chess Mahjong rounds</h2></div>
@@ -19,7 +19,7 @@ export function ChessHistory({ names }: { names: string[] }) {
           {logs.map((l) => (
             <li key={l.id}>
               <div>
-                <strong>{l.summary.winner === undefined ? 'Nobody won' : `${names[l.summary.winner]} won, ${l.summary.points} points`}</strong>
+                <strong>{l.summary.winner === undefined ? 'Nobody won' : `${(l.names ?? names)[l.summary.winner]} won, ${l.summary.points} points`}</strong>
                 <span className={`money ${l.summary.myTotal < 0 ? 'neg' : ''}`}>{rmShort(l.summary.myTotal)}</span>
               </div>
               <div className="muted">{new Date(l.date).toLocaleString()}</div>

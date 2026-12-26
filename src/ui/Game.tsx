@@ -55,7 +55,9 @@ function HandRow({ hand, drawn, won, selected, best, yourMove, onTap }: {
   );
 }
 
-export function Game({ game, names, levels, tally, settings, onAct, onNext, onReview, reportSeed, timers }: {
+export function Game({ game, names, levels, tally, settings, onAct, onNext, onReview, reportSeed, timers, hints = true }: {
+  /** Off in rooms: no help while playing friends. */
+  hints?: boolean;
   game: GameState;
   /** Online: a timer bar per seat (you, next, previous), when that player has one. */
   timers?: ({ at: number; total: number } | null)[];
@@ -223,7 +225,7 @@ export function Game({ game, names, levels, tally, settings, onAct, onNext, onRe
           </div>
         )}
 
-        {(myTurn || prompt) && (
+        {hints && (myTurn || prompt) && (
           <button type="button" className="btn hint-toggle" aria-expanded={hintOpen} onClick={() => setHintOpen((h) => !h)}>
             {hintOpen ? 'Hide hint' : 'Hint'}
           </button>

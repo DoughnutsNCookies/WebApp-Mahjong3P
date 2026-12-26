@@ -47,8 +47,7 @@ export function Menu({ kind, onKind, inRound, rounds, tally, onPlay, onFriends, 
         </div>
         <div className="menu-buttons">
           <button type="button" className="btn primary cta wide" onClick={onPlay}>{inRound ? 'Continue round' : 'Quick play'}</button>
-          {/* Rooms are only for the dots game so far. */}
-          {kind === 'dots' && (MULTIPLAYER_LIVE || new URLSearchParams(location.search).has('server')) && (
+          {(MULTIPLAYER_LIVE || new URLSearchParams(location.search).has('server')) && (
             <button type="button" className="btn wide" onClick={onFriends}>Play with friends</button>
           )}
           <button type="button" className="btn" onClick={onHistory}>History</button>

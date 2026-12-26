@@ -2,20 +2,16 @@
 // The server is the only place the real round exists; each person is sent seatView() of it. No network code
 // here (main.ts does that), and timers come in through `deps`, so the whole room is tested in plain Node.
 
-import { aiAction, WebModel } from '../ai/web';
-import { botAction } from '../bots';
-import { Action, applyAction, GameState, legalActions, newRound, sameAction, waitingFor } from '../engine/game';
 import { DEFAULT_RULES } from '../engine/rules';
-import { seatView } from '../engine/seat';
-import { BotKind, ChatMessage, ClientMsg, EMOJIS, RoomState, SeatInfo, ServerMsg } from './protocol';
+import { AnyAction, AnyGame, kitFor, Models } from './games';
+import { BotKind, ChatMessage, ClientMsg, EMOJIS, GameName, RoomState, SeatInfo, ServerMsg } from './protocol';
 
-export interface Deps {
+/** The models are the trained AIs, for AI bots; null plays them as Normal. */
+export interface Deps extends Models {
   now(): number;
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(handle: unknown): void;
   random(): number;
-  /** The trained AI, for AI bots; null plays them as Normal. */
-  model: WebModel | null;
 }
 
 export interface Conn { send(msg: ServerMsg): void }
@@ -30,7 +26,7 @@ type Seat =
  * emptyClose: how long a room with nobody connected waits for someone to come back before it closes.
  */
 export const TIMING = { botTurn: 1150, botClaim: 380, humanTurn: 40_000, humanClaim: 15_000, dropToBot: 10_000, emptyClose: 60_000 };
-const BOT_NAMES: Record<BotKind, string> = { easy: 'Easy bot', normal: 'Normal bot', ai: 'AI v2' };
+const botName = (level: BotKind, game: GameName) => ({ easy: 'Easy bot', normal: 'Normal bot', ai: game === 'chess' ? 'AI' : 'AI v2' })[level];
 const rel = (seat: number, viewer: number) => (seat - viewer + 3) % 3;
 
 export class Room {
@@ -41,7 +37,8 @@ export class Room {
   tally = [0, 0, 0];
   rounds = 0;
   dealer = 0;
-  game: GameState | null = null;
+  game: AnyGame | null = null;
+  private kit;
   phase: RoomState['phase'] = 'lobby';
   chat: ChatMessage[] = [];
   /** When the room last had someone connected (for clean-up). */
@@ -57,7 +54,8 @@ export class Room {
   onEmpty: (() => void) | null = null;
   closed = false;
 
-  constructor(code: string, hostId: string, private deps: Deps) {
+  constructor(code: string, hostId: string, private deps: Deps, readonly kind: GameName = 'dots') {
+    this.kit = kitFor(kind);
     this.code = code;
     this.hostId = hostId;
     this.lastActive = deps.now();
@@ -171,7 +169,7 @@ export class Room {
         if (!host || !settingUp) return 'Only the host can add bots, between rounds.';
         const at = real(msg.seat);
         if (this.seats[at].kind !== 'empty') return 'That seat is taken.';
-        this.seats[at] = { kind: 'bot', level: msg.level, name: BOT_NAMES[msg.level] };
+        this.seats[at] = { kind: 'bot', level: msg.level, name: botName(msg.level, this.kind) };
         break;
       }
       case 'removeBot': {
@@ -241,7 +239,7 @@ export class Room {
   private startRound() {
     this.roundId = Math.floor(this.deps.random() * 2 ** 31);
     const seed = Math.floor(this.deps.random() * 2 ** 32);
-    this.game = newRound(seed, this.dealer, { ...DEFAULT_RULES, unitSen: this.unitSen });
+    this.game = this.kit.newRound(seed, this.dealer, this.unitSen);
     this.phase = 'playing';
     for (const s of this.seats) if (s.kind === 'human') s.ready = false;
     this.schedule();
@@ -249,17 +247,17 @@ export class Room {
   }
 
   /** A move from the person in `seat`, given as they see the table (they are player 0). */
-  private act(seat: number, action: Action): string | null {
+  private act(seat: number, action: AnyAction): string | null {
     const g = this.game;
     if (!g || g.phase === 'ended' || this.phase !== 'playing') return 'There is no round in progress.';
-    const real = { ...action, player: seat } as Action;
-    if (!legalActions(g, seat).some((a) => sameAction(a, real))) return 'That move is not allowed right now.';
+    const real = { ...action, player: seat } as AnyAction;
+    if (!this.kit.legal(g, seat).some((a) => this.kit.same(a, real))) return 'That move is not allowed right now.';
     this.apply(real);
     return null;
   }
 
-  private apply(a: Action) {
-    this.game = applyAction(this.game!, a);
+  private apply(a: AnyAction) {
+    this.game = this.kit.apply(this.game!, a);
     // Any move starts everyone's time again: a pong then a discard, or a kong then a discard, each get the full time.
     this.deadlines.clear();
     if (this.game.phase === 'ended') this.endRound();
@@ -295,7 +293,7 @@ export class Room {
       return;
     }
     const now = this.deps.now();
-    const waiting = waitingFor(g);
+    const waiting = this.kit.waiting(g);
     const isPerson = (p: number) => { const s = this.seats[p]; return s.kind === 'human' && !s.autoplay; };
     for (const p of [...this.deadlines.keys()]) if (!waiting.includes(p) || !isPerson(p)) this.deadlines.delete(p);
     const ms = g.phase === 'turn' ? TIMING.humanTurn : TIMING.humanClaim;
@@ -309,16 +307,14 @@ export class Room {
     this.timer = this.deps.setTimeout(() => {
       if (botAt <= due.at) return this.apply(this.botMove(auto!));
       // Out of time: on a claim, let it go; on a turn, the Normal bot discards for them.
-      const pass = legalActions(this.game!, person).find((a) => a.type === 'pass');
-      this.apply(this.game!.phase === 'turn' || !pass ? botAction(this.game!, person, 'normal') : pass);
+      const pass = this.kit.legal(this.game!, person).find((a) => a.type === 'pass');
+      this.apply(this.game!.phase === 'turn' || !pass ? this.kit.bot(this.game!, person, 'normal', this.deps) : pass);
     }, at - now);
   }
 
-  private botMove(p: number): Action {
+  private botMove(p: number): AnyAction {
     const s = this.seats[p];
-    const g = this.game!;
-    if (s.kind === 'bot' && s.level === 'ai' && this.deps.model) return aiAction(g, p, this.deps.model);
-    return botAction(g, p, s.kind === 'bot' && s.level === 'easy' ? 'easy' : 'normal');
+    return this.kit.bot(this.game!, p, s.kind === 'bot' ? s.level : 'normal', this.deps);
   }
 
   // ---------------------------------------------------------------------------------------------------
@@ -331,7 +327,7 @@ export class Room {
   /** The room as `viewer` sees it. */
   view(viewer: number): RoomState {
     const g = this.game;
-    const live = !g || this.phase !== 'playing' ? this.tally : this.tally.map((x, p) => x + g.kongMoney[p]);
+    const live = !g || this.phase !== 'playing' ? this.tally : this.tally.map((x, p) => x + this.kit.live(g)[p]);
     const seats: SeatInfo[] = this.seats.map((s): SeatInfo => {
       if (s.kind === 'empty') return { kind: 'empty', name: 'Empty seat' };
       if (s.kind === 'bot') return { kind: 'bot', name: s.name, level: s.level };
@@ -341,13 +337,14 @@ export class Room {
     const me = this.seats[viewer] as Extract<Seat, { kind: 'human' }>;
     return {
       code: this.code,
+      kind: this.kind,
       phase: this.phase,
       seats: relArr(seats),
       youAreHost: me.playerId === this.hostId,
       unitSen: this.unitSen,
       tally: relArr(live),
       rounds: this.rounds,
-      game: g && seatView(g, viewer, this.roundId),
+      game: g && this.kit.view(g, viewer, this.roundId),
       deadline: this.deadlines.get(viewer)?.at ?? null,
       // Timers: your own always; someone else's only on their turn (on a claim it would show they can claim).
       timers: relArr([0, 1, 2].map((q) => {

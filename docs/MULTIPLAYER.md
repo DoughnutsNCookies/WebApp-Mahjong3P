@@ -1,5 +1,9 @@
 # Multiplayer
 
+Both games have rooms: the host's game is chosen on the menu, and `src/server/games.ts` is all the server knows about
+each. In Chess Mahjong payments are fixed, so there is no stake to set. Hints are
+only for Quick play.
+
 Private rooms: the host creates a room and shares its 4-digit code or link; friends join; the host fills
 empty seats with bots (Easy, Normal or AI v2) and starts. Chat and emoji at the table.
 

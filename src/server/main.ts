@@ -5,17 +5,19 @@
 //   PORT          where to listen (CloudPanel's app port), default 3500 (3200/3201, 3300 and 3400 are the other apps on the VM)
 //   STATIC_DIR    the game's files (the `out/` folder of `npm run build`), default ./site
 //   ALLOWED_ORIGINS  comma-separated page origins allowed to connect (default: the live game and localhost)
-//   AI_MODEL      path to the trained AI's weights (public/ai/<file>); without it AI bots play as Normal
+//   AI_MODEL      path to the trained AI's weights (public/ai/<file>); the chess AI's file is looked for beside it.
+//                 Without them AI bots play as Normal
 //
 // Rooms live in memory and all go on a restart. A room closes as soon as its last person leaves, or a minute
 // after the last connection drops (play stops meanwhile, so bots never play on alone).
 
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { parseModel, WEB_MODEL, WebModel } from '../ai/web';
-import { ClientMsg, ServerMsg } from './protocol';
+import { CHESS_MODEL, parseChessModel } from '../chess/ai';
+import { ClientMsg, GameName, ServerMsg } from './protocol';
 import { cleanName, Conn, Deps, Room } from './room';
 import { serveStatic } from './static';
 
@@ -25,11 +27,11 @@ const IDLE_MS = 60 * 60 * 1000;
 const MAX_ROOMS = 500;
 const STATIC_DIR = resolve(process.env.STATIC_DIR ?? 'site');
 
-function loadModel(): WebModel | null {
-  const path = process.env.AI_MODEL ?? `public/ai/${WEB_MODEL.file}`;
+const AI_PATH = process.env.AI_MODEL ?? `public/ai/${WEB_MODEL.file}`;
+function load<T>(path: string, parse: (b: ArrayBuffer) => T): T | null {
   try {
     const b = readFileSync(path);
-    return parseModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+    return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   } catch (e) {
     console.warn(`AI weights not loaded (${(e as Error).message}); AI bots will play as Normal.`);
     return null;
@@ -41,7 +43,8 @@ const deps: Deps = {
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (h) => clearTimeout(h as NodeJS.Timeout),
   random: Math.random,
-  model: loadModel(),
+  model: load<WebModel>(AI_PATH, parseModel),
+  chessModel: load(join(dirname(AI_PATH), CHESS_MODEL.file), parseChessModel),
 };
 
 const rooms = new Map<string, Room>();
@@ -61,8 +64,8 @@ function forget(code: string, reason: string) {
   while (closedFor.size > 5000) closedFor.delete(closedFor.keys().next().value!);
 }
 
-function addRoom(code: string, hostId: string): Room {
-  const r = new Room(code, hostId, deps);
+function addRoom(code: string, hostId: string, game: GameName): Room {
+  const r = new Room(code, hostId, deps, game);
   r.onEmpty = () => forget(code, `Room ${code} closed: everyone had left.`);
   rooms.set(code, r);
   return r;
@@ -79,7 +82,7 @@ function newCode(): string | null {
 const http = createServer((req, res) => {
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'text/plain' });
-    res.end(`ok, ${rooms.size} room${rooms.size === 1 ? '' : 's'}, AI ${deps.model ? 'loaded' : 'off'}\n`);
+    res.end(`ok, ${rooms.size} room${rooms.size === 1 ? '' : 's'}, AI ${deps.model && deps.chessModel ? 'loaded' : deps.model || deps.chessModel ? 'partly loaded' : 'off'}\n`);
     return;
   }
   if (!serveStatic(STATIC_DIR, req, res)) res.writeHead(req.method === 'GET' || req.method === 'HEAD' ? 404 : 405).end();
@@ -134,7 +137,7 @@ wss.on('connection', (ws: WebSocket, req) => {
         if (rooms.size >= MAX_ROOMS) return error('The server is full right now. Try again later.');
         const code = newCode();
         if (!code) return error('No free room codes right now. Try again.');
-        const r = addRoom(code, playerId);
+        const r = addRoom(code, playerId, msg.game === 'chess' ? 'chess' : 'dots');
         roomOf.set(playerId, code);
         r.join(playerId, name, conn);
         return;

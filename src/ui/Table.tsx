@@ -112,7 +112,7 @@ function RevealedHand({ tiles, winTile }: { tiles: Kind[]; winTile?: Kind | null
  * A bar that drains as a player's time runs out: green, then amber, then red in the last few seconds. Drawn by
  * CSS from the time left when it appears (keyed by the deadline, so a new decision starts a new bar).
  */
-function TimerBar({ at, total }: { at: number; total: number }) {
+export function TimerBar({ at, total }: { at: number; total: number }) {
   const [left] = useState(() => Math.max(0, at - Date.now()));
   const style = { '--total': `${total}ms`, '--elapsed': `-${total - left}ms` } as CSSProperties;
   return (

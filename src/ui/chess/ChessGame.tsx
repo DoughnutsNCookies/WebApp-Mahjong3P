@@ -12,7 +12,7 @@ import { playSound } from '../sound';
 import type { Settings } from '../storage';
 import { arrange, ChessHand } from './ChessHand';
 import { ChessResult, ChessRulesPanel } from './ChessResult';
-import { ChessTable, MoveLabel, shownPoints, winningTile } from './ChessTable';
+import { ChessTable, MoveLabel, shownPoints, Timers, winningTile } from './ChessTable';
 import { ChessTile, tileName, TileStyle } from './ChessTile';
 import './chess.css';
 
@@ -66,9 +66,12 @@ function useMoments(layer: RefObject<HTMLDivElement | null>, g: ChessState, name
   }, [layer, g, names, settings.effects, settings.theme]);
 }
 
-export function ChessGame({ model, game, names, tally, settings, onAct, onNext, onReview }: {
+export function ChessGame({ model, game, names, tally, settings, onAct, onNext, onReview, timers, hints = true }: {
+  timers?: Timers;
+  /** Off in rooms: no help while playing friends. */
+  hints?: boolean;
   /** The trained AI, for hints (the normal bot gives them without it). */
-  model: ChessModel | null;
+  model?: ChessModel | null;
   game: ChessState;
   names: string[];
   tally: number[];
@@ -119,7 +122,7 @@ export function ChessGame({ model, game, names, tally, settings, onAct, onNext, 
     <div className="chess">
       <div className="fx-layer" ref={layer} aria-hidden="true" />
       <ChessTable
-        game={game} names={names} tally={tally} reveal={ended}
+        game={game} names={names} tally={tally} reveal={ended} timers={timers}
         chip={!ended && (
           <span className="chip" title="Your best sets right now, and the tiles that don't fit yet">{mine.points + shownPoints(me.melds)} points · {mine.loose.length} loose</span>
         )}
@@ -171,7 +174,7 @@ export function ChessGame({ model, game, names, tally, settings, onAct, onNext, 
           </div>
         )}
 
-        {view.legal.length > 0 && (
+        {hints && view.legal.length > 0 && (
           <div className="actions"><button type="button" className="btn small" onClick={() => setHintAt(game.actions.length)}>Hint</button></div>
         )}
         {ended && resultFor === game.seed && <ChessResult game={game} names={names} onNext={onNext} onReview={onReview} />}

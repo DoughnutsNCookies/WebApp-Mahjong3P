@@ -5,7 +5,12 @@
 // screen as Quick play: the server sends your view of the round with you as player 0. Chat and emoji on top.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { addLog, Settings } from '../storage';
+import { addChessLog, addLog, Settings } from '../storage';
+import type { ChessState } from '../../chess';
+import type { GameState } from '../../engine';
+import { ChessGame } from '../chess/ChessGame';
+import { ChessReview } from '../chess/ChessReview';
+import { TileStyle } from '../chess/ChessTile';
 import type { BotKind, RoomState } from '../../server/protocol';
 import { EMOJIS } from '../../server/protocol';
 import { Game } from '../Game';
@@ -18,6 +23,7 @@ const BOT_LEVELS: { value: BotKind; text: string }[] = [
   { value: 'normal', text: 'Normal bot' },
   { value: 'easy', text: 'Easy bot' },
 ];
+const GAME_TITLE = { dots: '3P Mahjong', chess: 'Chess Mahjong' } as const;
 const SEAT_WHERE = ['You', 'On your right (plays after you)', 'On your left (plays before you)'];
 
 /** The room code from a shared link (?room=1234), if any. */
@@ -46,6 +52,12 @@ export function Online({ settings, onSettings, onClose }: { settings: Settings; 
     history.replaceState(null, '', location.pathname); // the link has done its job
   }, [status, name, room, send]);
 
+  // A friend's link can be for the other game: the rest of the app follows the room.
+  const kind = room?.kind;
+  useEffect(() => {
+    if (kind && kind !== settings.game) onSettings({ ...settings, game: kind });
+  }, [kind, settings, onSettings]);
+
   const saveName = () => {
     const n = nameDraft.replace(/\s+/g, ' ').trim().slice(0, 20);
     if (n) onSettings({ ...settings, name: n });
@@ -72,7 +84,7 @@ export function Online({ settings, onSettings, onClose }: { settings: Settings; 
   if (!room) {
     return (
       <div className="online panel">
-        <div className="panel-head"><h2>Play with friends</h2><button type="button" className="btn small" onClick={onClose}>Back</button></div>
+        <div className="panel-head"><h2>{GAME_TITLE[settings.game]} with friends</h2><button type="button" className="btn small" onClick={onClose}>Back</button></div>
         {conn}{toast}
         {left && <p className="muted">{left}</p>}
         <p>Playing as <strong>{name}</strong>.</p>
@@ -80,7 +92,7 @@ export function Online({ settings, onSettings, onClose }: { settings: Settings; 
           <section>
             <h3>Start a room</h3>
             <p className="muted">You get a 4-digit code and a link to share. Fill empty seats with bots.</p>
-            <button type="button" className="btn primary cta" disabled={status !== 'online'} onClick={() => send({ t: 'create' })}>Create a room</button>
+            <button type="button" className="btn primary cta" disabled={status !== 'online'} onClick={() => send({ t: 'create', game: settings.game })}>Create a room</button>
           </section>
           <section>
             <h3>Join a room</h3>
@@ -100,7 +112,9 @@ export function Online({ settings, onSettings, onClose }: { settings: Settings; 
   return (
     <div className="online-room">
       {conn}{toast}
-      {room.phase === 'lobby' ? <Lobby room={room} send={send} /> : <Table room={room} settings={settings} send={send} />}
+      {room.phase === 'lobby' ? <Lobby room={room} send={send} /> 
+        : room.kind === 'chess' ? <TileStyle value={settings.chessTiles}><ChessRoomTable room={room} settings={settings} send={send} /></TileStyle>
+          : <Table room={room} settings={settings} send={send} />}
       <Social room={room} chat={chat} send={send} />
       <EmojiLayer emojis={emojis} />
     </div>
@@ -109,10 +123,10 @@ export function Online({ settings, onSettings, onClose }: { settings: Settings; 
 
 type Send = ReturnType<typeof useRoom>['send'];
 
-function shareLink(code: string) {
+function shareLink(code: string, title: string) {
   const url = `${location.origin}/?room=${code}`;
-  const text = `Join my 3P Mahjong table: room ${code}`;
-  if (navigator.share) navigator.share({ title: '3P Mahjong', text, url }).catch(() => {});
+  const text = `Join my ${title} table: room ${code}`;
+  if (navigator.share) navigator.share({ title, text, url }).catch(() => {});
   else navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {});
 }
 
@@ -123,11 +137,11 @@ function Lobby({ room, send }: { room: RoomState; send: Send }) {
   return (
     <div className="online panel">
       <div className="panel-head">
-        <h2>Room <span className="room-code">{room.code}</span></h2>
+        <h2>{GAME_TITLE[room.kind]} room <span className="room-code">{room.code}</span></h2>
         <button type="button" className="btn small" onClick={() => send({ t: 'leave' })}>Leave</button>
       </div>
       <div className="online-row">
-        <button type="button" className="btn primary" onClick={() => shareLink(room.code)}>Share the link</button>
+        <button type="button" className="btn primary" onClick={() => shareLink(room.code, GAME_TITLE[room.kind])}>Share the link</button>
         <span className="muted">or tell them the code <strong>{room.code}</strong></span>
       </div>
       <ol className="seat-list">
@@ -144,7 +158,7 @@ function Lobby({ room, send }: { room: RoomState; send: Send }) {
             {room.youAreHost && s.kind === 'empty' && (
               <div className="online-row">
                 <select aria-label="Bot level" value={level} onChange={(e) => setLevel(e.target.value as BotKind)}>
-                  {BOT_LEVELS.map((l) => <option key={l.value} value={l.value}>{l.text}</option>)}
+                  {BOT_LEVELS.map((l) => <option key={l.value} value={l.value}>{l.value === 'ai' && room.kind === 'chess' ? 'AI' : l.text}</option>)}
                 </select>
                 <button type="button" className="btn small" onClick={() => send({ t: 'addBot', seat: i, level })}>Add bot</button>
               </div>
@@ -156,17 +170,17 @@ function Lobby({ room, send }: { room: RoomState; send: Send }) {
       </ol>
       {room.youAreHost ? (
         <>
-          <label className="field online-stake">
+          {room.kind === 'dots' && <label className="field online-stake">
             <span>Stake per fan (RM)</span>
             <input inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)}
               onBlur={() => { const sen = Math.round(Number(stake) * 100); if (sen > 0) send({ t: 'stake', unitSen: sen }); else setStake((room.unitSen / 100).toFixed(2)); }} />
-          </label>
+          </label>}
           <button type="button" className="btn primary cta start-btn" disabled={!full} onClick={() => send({ t: 'start' })}>
             {full ? 'Start the game' : 'Fill every seat to start'}
           </button>
         </>
       ) : (
-        <p className="muted">Stake RM{(room.unitSen / 100).toFixed(2)} per fan. Waiting for the host to start…</p>
+        <p className="muted">{room.kind === 'dots' && <>Stake RM{(room.unitSen / 100).toFixed(2)} per fan. </>}Waiting for the host to start…</p>
       )}
     </div>
   );
@@ -182,10 +196,57 @@ function Countdown({ at }: { at: number }) {
   return <span className={`countdown${s <= 5 ? ' low' : ''}`}>{s}s</span>;
 }
 
+function RoomStrip({ room, send }: { room: RoomState; send: Send }) {
+  return (
+    <div className="room-strip">
+      <span>Room <strong>{room.code}</strong>{room.kind === 'dots' && <> · RM{(room.unitSen / 100).toFixed(2)}/fan</>} · round {room.rounds + (room.phase === 'playing' ? 1 : 0)}</span>
+      {room.deadline && <span>Your move <Countdown at={room.deadline} /></span>}
+      {room.phase === 'between' && room.waitingFor.length > 0 && <span className="muted">Waiting for {room.waitingFor.join(', ')}</span>}
+      <button type="button" className="btn small quiet" onClick={() => { if (confirm('Leave the room? A bot will take your seat.')) send({ t: 'leave' }); }}>Leave</button>
+    </div>
+  );
+}
+
+function RoomTotals({ room, names }: { room: RoomState; names: string[] }) {
+  if (room.phase !== 'between') return null;
+  return <p className="muted online-totals">Room totals after {room.rounds} round{room.rounds === 1 ? '' : 's'}: {names.map((n, i) => `${n} ${rmShort(room.tally[i])}`).join(' · ')}</p>;
+}
+
+/** The chess game's table in a room: the same screen as Quick play, with the server's view of the round. */
+function ChessRoomTable({ room, settings, send }: { room: RoomState; settings: Settings; send: Send }) {
+  const [reviewing, setReviewing] = useState<number | null>(null); // the round being reviewed
+  const saved = useRef<number | null>(null);
+  const g = room.game as ChessState;
+  const [, right, left] = room.seats;
+  const names = useMemo(() => ['You', right.name, left.name], [right.name, left.name]);
+  const { seed } = room;
+  // The finished round with its real seed: the review and History deal it again from that.
+  const round = useMemo(() => (g.phase === 'ended' && seed !== null ? { seed, dealer: g.dealer, actions: g.actions, rules: g.rules } : null), [g, seed]);
+
+  useEffect(() => {
+    if (!round || saved.current === g.seed) return;
+    saved.current = g.seed;
+    const r = g.result!;
+    addChessLog({ ...round, id: `${Date.now()}-${round.seed}`, date: new Date().toISOString(), names, summary: { winner: r.winner, points: r.score?.points, myTotal: r.total[0] } });
+  }, [g, round, names]);
+
+  if (round && reviewing === g.seed) return <ChessReview round={round} names={names} onClose={() => setReviewing(null)} />;
+  return (
+    <>
+      <RoomStrip room={room} send={send} />
+      <ChessGame
+        hints={false} game={g} names={names} tally={room.tally} settings={settings} timers={room.timers}
+        onAct={(action) => send({ t: 'act', action })} onNext={() => send({ t: 'next' })} onReview={() => setReviewing(g.seed)}
+      />
+      <RoomTotals room={room} names={names} />
+    </>
+  );
+}
+
 function Table({ room, settings, send }: { room: RoomState; settings: Settings; send: Send }) {
   const [reviewing, setReviewing] = useState(false);
   const saved = useRef<number | null>(null);
-  const g = room.game!;
+  const g = room.game as GameState;
   const names = useMemo(() => ['You', room.seats[1].name, room.seats[2].name], [room.seats]);
 
   // Keep each finished round in your hand history, like Quick play.
@@ -205,21 +266,14 @@ function Table({ room, settings, send }: { room: RoomState; settings: Settings; 
   }
   return (
     <>
-      <div className="room-strip">
-        <span>Room <strong>{room.code}</strong> · RM{(room.unitSen / 100).toFixed(2)}/fan · round {room.rounds + (room.phase === 'playing' ? 1 : 0)}</span>
-        {room.deadline && <span>Your move <Countdown at={room.deadline} /></span>}
-        {room.phase === 'between' && room.waitingFor.length > 0 && <span className="muted">Waiting for {room.waitingFor.join(', ')}</span>}
-        <button type="button" className="btn small quiet" onClick={() => { if (confirm('Leave the room? A bot will take your seat.')) send({ t: 'leave' }); }}>Leave</button>
-      </div>
+      <RoomStrip room={room} send={send} />
       <Game
-        game={g} names={names} levels={names.slice(1)} tally={room.tally} settings={settings} reportSeed={room.seed} timers={room.timers}
+        game={g} names={names} levels={names.slice(1)} tally={room.tally} settings={settings} reportSeed={room.seed} timers={room.timers} hints={false}
         onAct={(action) => send({ t: 'act', action })}
         onNext={() => send({ t: 'next' })}
         onReview={() => setReviewing(true)}
       />
-      {room.phase === 'between' && (
-        <p className="muted online-totals">Room totals after {room.rounds} round{room.rounds === 1 ? '' : 's'}: {names.map((n, i) => `${n} ${rmShort(room.tally[i])}`).join(' · ')}</p>
-      )}
+      <RoomTotals room={room} names={names} />
     </>
   );
 }

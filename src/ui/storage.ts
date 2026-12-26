@@ -115,6 +115,8 @@ export interface ChessSaved extends ChessRound {
   id: string;
   date: string;
   rules: ChessRules;
+  /** Online rounds: everyone's name as seen from your seat. */
+  names?: string[];
   summary: { winner?: number; points?: number; myTotal: number };
 }
 export const loadChessLogs = () => read<ChessSaved[]>(KEYS.chessLogs, []);

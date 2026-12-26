@@ -5,7 +5,7 @@
 import { ReactNode, useContext, useMemo } from 'react';
 import { Action, ChessState, Kind, Meld, setPoints, waitingFor } from '../../chess';
 import { Money } from '../Money';
-import { Seal, Thinking, Zone } from '../Table';
+import { Seal, Thinking, TimerBar, Zone } from '../Table';
 import { TileBack } from '../Tile';
 import { SET_NAMES } from './ChessResult';
 import { ChessTile, tileName, TileStyle } from './ChessTile';
@@ -74,7 +74,11 @@ function Melds({ melds }: { melds: Meld[] }) {
   );
 }
 
-export function ChessTable({ game, names, tally, reveal, chip, hand }: {
+export type Timers = ({ at: number; total: number } | null)[];
+
+export function ChessTable({ game, names, tally, reveal, chip, hand, timers }: {
+  /** Online: a timer bar per seat, when that player has one. */
+  timers?: Timers;
   game: ChessState;
   names: string[];
   tally?: number[];
@@ -100,6 +104,7 @@ export function ChessTable({ game, names, tally, reveal, chip, hand }: {
       {tally && <Money value={tally[p]} />}
     </header>
   );
+  const timer = (p: number) => { const t = timers?.[p]; return t ? <TimerBar key={t.at} at={t.at} total={t.total} /> : null; };
   const box = (base: string, p: number) => `${base}${game.phase === 'turn' && game.turn === p ? ' active' : ''}${winner === p ? ' winner' : ''}`;
   const river = (p: number) => (
     <Zone label="Thrown">
@@ -119,6 +124,7 @@ export function ChessTable({ game, names, tally, reveal, chip, hand }: {
     return (
       <section className={box('opp', p)} aria-label={`${names[p]}, on your ${side}`}>
         {header(p, shown > 0 && <span className="chip" title="Points from the sets on the table">{shown} shown</span>)}
+        {timer(p)}
         <Zone label={reveal ? 'Hand' : `Hand (${side})`}>
           {reveal ? o.hand.map((t, i) => <ChessTile key={i} kind={t} fx={i === won ? 'win' : undefined} />) : <TileBack count={o.hand.length} />}
         </Zone>
@@ -136,6 +142,7 @@ export function ChessTable({ game, names, tally, reveal, chip, hand }: {
       </div>
       <section className={box('me', 0)} aria-label="Your area">
         {header(0, chip)}
+        {timer(0)}
         {river(0)}
         <Melds melds={game.players[0].melds} />
         <Zone label="Your hand">{hand}</Zone>
